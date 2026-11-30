@@ -16,7 +16,7 @@ from src.quantum_circuit import (
     Ry, Rz, cnot_gate, two_qubit_gate_full,
     SWAP_4x4, SQRT_SWAP_4x4, ISWAP_4x4, get_z_operator, expectation_value
 )
-from src.optimizers import supergd_update
+from src.optimizers import supergd_update, standard_sgd_update, AdamOptimizer
 
 def sigmoid(x):
     return 1.0 / (1.0 + np.exp(-np.clip(x, -25.0, 25.0)))
@@ -27,12 +27,13 @@ def bce_loss(y_true, y_prob, eps=1e-7):
 
 class QuantumInspiredClassifier:
     def __init__(self, n_qubits=3, topology="cnot_star", feature_indices=None,
-                 lr=0.01, lam=0.5, eps_fd=1e-4, seed=42):
+                 lr=0.01, lam=0.5, optimizer="supergd", eps_fd=1e-4, seed=42):
         self.n_qubits = n_qubits
         self.topology = topology.lower()
         self.feature_indices = feature_indices
         self.lr = lr
         self.lam = lam
+        self.optimizer = optimizer.lower()
         self.eps_fd = eps_fd
         self.seed = seed
         
@@ -123,6 +124,9 @@ class QuantumInspiredClassifier:
         # Readout weights and bias
         self.beta = np.random.randn(n) * 0.1
         self.bias = 0.0
+        
+        if self.optimizer == "adam":
+            self.adam = AdamOptimizer(lr=self.lr)
 
     def compute_phi(self, x, W_override=None):
         W_list = self.W if W_override is None else W_override
@@ -136,8 +140,13 @@ class QuantumInspiredClassifier:
     def circuit_forward(self, phi, enc_angles, var_angles):
         """
         High-speed tensor-contraction statevector evolution.
+        Supports unified or split (var_z, var_y) variational parameters.
         """
         n = self.n_qubits
+        if isinstance(var_angles, (tuple, list)) and len(var_angles) == 2:
+            var_z, var_y = var_angles
+        else:
+            var_z, var_y = var_angles, var_angles
         
         if n == 2:
             s = np.zeros((2, 2), dtype=complex)
@@ -154,14 +163,12 @@ class QuantumInspiredClassifier:
                 vec = U @ vec
             s = vec.reshape(2, 2)
             
-            # Variational: Rz(var) @ Ry(var)
-            V0 = Rz(var_angles[0]) @ Ry(var_angles[0])
-            V1 = Rz(var_angles[1]) @ Ry(var_angles[1])
+            # Variational: Rz(var_z) @ Ry(var_y)
+            V0 = Rz(var_z[0]) @ Ry(var_y[0])
+            V1 = Rz(var_z[1]) @ Ry(var_y[1])
             s = (V0 @ s) @ V1.T
             
-            # Expectations of Z0 and Z1:
-            # Z0 = diag(1, -1) on axis 0: sum(|s[0, :]|^2) - sum(|s[1, :]|^2)
-            # Z1 = diag(1, -1) on axis 1: sum(|s[:, 0]|^2) - sum(|s[:, 1]|^2)
+            # Expectations of Z0 and Z1
             p0 = np.sum(np.abs(s[0, :]) ** 2)
             p1 = np.sum(np.abs(s[1, :]) ** 2)
             z0 = p0 - p1
@@ -190,10 +197,10 @@ class QuantumInspiredClassifier:
                 vec = U @ vec
             s = vec.reshape(2, 2, 2)
             
-            # Variational: Rz(var) @ Ry(var)
-            V0 = Rz(var_angles[0]) @ Ry(var_angles[0])
-            V1 = Rz(var_angles[1]) @ Ry(var_angles[1])
-            V2 = Rz(var_angles[2]) @ Ry(var_angles[2])
+            # Variational: Rz(var_z) @ Ry(var_y)
+            V0 = Rz(var_z[0]) @ Ry(var_y[0])
+            V1 = Rz(var_z[1]) @ Ry(var_y[1])
+            V2 = Rz(var_z[2]) @ Ry(var_y[2])
             
             s = (V0 @ s.reshape(2, 4)).reshape(2, 2, 2)
             s = (V1 @ s.transpose(1, 0, 2).reshape(2, 4)).reshape(2, 2, 2).transpose(1, 0, 2)
@@ -273,9 +280,11 @@ class QuantumInspiredClassifier:
         else:
             raise ValueError(f"Unsupported qubit count: {self.n_qubits}")
 
-    def fit_sample(self, x, y, fast_grad=True):
+    def compute_gradients(self, x, y):
         """
-        Online SuperGD step with PSR and backprop.
+        Computes exact analytic gradients for a single sample (x, y) using
+        Parameter Shift Rule for quantum gates and backprop chain rule for projection weights.
+        Returns dictionary of parameter gradients, predicted probability p, and sample loss.
         """
         phi = self.compute_phi(x)
         z = self.circuit_forward(phi, self.enc, self.var)
@@ -283,39 +292,37 @@ class QuantumInspiredClassifier:
         p = sigmoid(logit)
         dL = p - y
         
-        # Readout gradients
         grad_beta = dL * z
         grad_bias = dL
-        self.beta = supergd_update(self.beta, grad_beta, self.lr, self.lam)
-        self.bias = supergd_update(self.bias, grad_bias, self.lr, self.lam)
         
         n = self.n_qubits
-        
-        # Parameter Shift Rule for encoding angles
+        grad_enc = np.zeros(n)
         for q in range(n):
             plus, minus = self.enc.copy(), self.enc.copy()
             plus[q] += np.pi / 2.0
             minus[q] -= np.pi / 2.0
             zp = self.circuit_forward(phi, plus, self.var)
             zm = self.circuit_forward(phi, minus, self.var)
-            pp = sigmoid(np.dot(self.beta, zp) + self.bias)
-            pm = sigmoid(np.dot(self.beta, zm) + self.bias)
-            g_enc = dL * (pp - pm) / 2.0
-            self.enc[q] = supergd_update(self.enc[q], g_enc, self.lr, self.lam)
+            dz_de = (zp - zm) / 2.0
+            grad_enc[q] = dL * np.dot(self.beta, dz_de)
             
-        # Parameter Shift Rule for variational angles
+        grad_var = np.zeros(n)
         for q in range(n):
-            plus, minus = self.var.copy(), self.var.copy()
-            plus[q] += np.pi / 2.0
-            minus[q] -= np.pi / 2.0
-            zp = self.circuit_forward(phi, self.enc, plus)
-            zm = self.circuit_forward(phi, self.enc, minus)
-            pp = sigmoid(np.dot(self.beta, zp) + self.bias)
-            pm = sigmoid(np.dot(self.beta, zm) + self.bias)
-            g_var = dL * (pp - pm) / 2.0
-            self.var[q] = supergd_update(self.var[q], g_var, self.lr, self.lam)
+            vz_p, vz_m = self.var.copy(), self.var.copy()
+            vz_p[q] += np.pi / 2.0; vz_m[q] -= np.pi / 2.0
+            zp_z = self.circuit_forward(phi, self.enc, (vz_p, self.var))
+            zm_z = self.circuit_forward(phi, self.enc, (vz_m, self.var))
+            dz_dvz = (zp_z - zm_z) / 2.0
             
-        # Projection weights W_q via PSR on phi_q + chain rule
+            vy_p, vy_m = self.var.copy(), self.var.copy()
+            vy_p[q] += np.pi / 2.0; vy_m[q] -= np.pi / 2.0
+            zp_y = self.circuit_forward(phi, self.enc, (self.var, vy_p))
+            zm_y = self.circuit_forward(phi, self.enc, (self.var, vy_m))
+            dz_dvy = (zp_y - zm_y) / 2.0
+            
+            grad_var[q] = dL * np.dot(self.beta, dz_dvz + dz_dvy)
+            
+        grad_W = []
         for q in range(n):
             idx = self.feature_indices[q]
             u = np.dot(self.W[q], x[idx]) / np.sqrt(len(idx))
@@ -327,18 +334,121 @@ class QuantumInspiredClassifier:
             phi_m[q] -= np.pi / 2.0
             zp = self.circuit_forward(phi_p, self.enc, self.var)
             zm = self.circuit_forward(phi_m, self.enc, self.var)
-            pp = sigmoid(np.dot(self.beta, zp) + self.bias)
-            pm = sigmoid(np.dot(self.beta, zm) + self.bias)
-            df_dphi = (pp - pm) / 2.0
+            dz_dphi = (zp - zm) / 2.0
+            dlogit_dphi = np.dot(self.beta, dz_dphi)
             
-            grad_Wq = dL * df_dphi * dphi_du * du_dW
-            self.W[q] = supergd_update(self.W[q], grad_Wq, self.lr, self.lam)
+            grad_Wq = dL * dlogit_dphi * dphi_du * du_dW
+            grad_W.append(grad_Wq)
             
+        return {
+            "beta": grad_beta,
+            "bias": grad_bias,
+            "enc": grad_enc,
+            "var": grad_var,
+            "W": grad_W,
+            "p": p,
+            "loss": bce_loss(y, p)
+        }
+
+    def check_gradients_finite_difference(self, x, y, eps=1e-6):
+        """
+        Validates analytic gradients against numerical central finite differences to 1e-6.
+        Returns dict containing max absolute error and relative error across all parameters.
+        """
+        analytic_grads = self.compute_gradients(x, y)
+        errors = {}
+        
+        # 1. Check bias
+        loss_p, _ = self.forward(x, bias_override=self.bias + eps)
+        loss_m, _ = self.forward(x, bias_override=self.bias - eps)
+        fd_bias = (bce_loss(y, loss_p) - bce_loss(y, loss_m)) / (2.0 * eps)
+        errors["bias"] = abs(analytic_grads["bias"] - fd_bias)
+        
+        # 2. Check beta
+        err_beta = []
+        for i in range(self.n_qubits):
+            b_p = self.beta.copy(); b_p[i] += eps
+            b_m = self.beta.copy(); b_m[i] -= eps
+            lp, _ = self.forward(x, beta_override=b_p)
+            lm, _ = self.forward(x, beta_override=b_m)
+            fd = (bce_loss(y, lp) - bce_loss(y, lm)) / (2.0 * eps)
+            err_beta.append(abs(analytic_grads["beta"][i] - fd))
+        errors["beta_max"] = max(err_beta)
+        
+        # 3. Check enc
+        err_enc = []
+        for i in range(self.n_qubits):
+            e_p = self.enc.copy(); e_p[i] += eps
+            e_m = self.enc.copy(); e_m[i] -= eps
+            lp, _ = self.forward(x, enc_override=e_p)
+            lm, _ = self.forward(x, enc_override=e_m)
+            fd = (bce_loss(y, lp) - bce_loss(y, lm)) / (2.0 * eps)
+            err_enc.append(abs(analytic_grads["enc"][i] - fd))
+        errors["enc_max"] = max(err_enc)
+        
+        # 4. Check var
+        err_var = []
+        for i in range(self.n_qubits):
+            v_p = self.var.copy(); v_p[i] += eps
+            v_m = self.var.copy(); v_m[i] -= eps
+            lp, _ = self.forward(x, var_override=v_p)
+            lm, _ = self.forward(x, var_override=v_m)
+            fd = (bce_loss(y, lp) - bce_loss(y, lm)) / (2.0 * eps)
+            err_var.append(abs(analytic_grads["var"][i] - fd))
+        errors["var_max"] = max(err_var)
+        
+        # 5. Check W
+        err_W = []
+        for q in range(self.n_qubits):
+            for k in range(len(self.W[q])):
+                W_p = [w.copy() for w in self.W]; W_p[q][k] += eps
+                W_m = [w.copy() for w in self.W]; W_m[q][k] -= eps
+                lp, _ = self.forward(x, W_override=W_p)
+                lm, _ = self.forward(x, W_override=W_m)
+                fd = (bce_loss(y, lp) - bce_loss(y, lm)) / (2.0 * eps)
+                err_W.append(abs(analytic_grads["W"][q][k] - fd))
+        errors["W_max"] = max(err_W)
+        
+        max_overall = max(errors["bias"], errors["beta_max"], errors["enc_max"], errors["var_max"], errors["W_max"])
+        errors["max_absolute_error"] = max_overall
+        return errors
+
+    def fit_sample(self, x, y, fast_grad=True):
+        """
+        Online step with PSR and backprop using chosen optimizer (SuperGD, Adam, SGD).
+        """
+        grads = self.compute_gradients(x, y)
+        p = grads["p"]
+        
+        if self.optimizer == "adam":
+            self.beta = self.adam.update("beta", self.beta, grads["beta"])
+            self.bias = self.adam.update("bias", self.bias, grads["bias"])
+            self.enc = self.adam.update("enc", self.enc, grads["enc"])
+            self.var = self.adam.update("var", self.var, grads["var"])
+            for q in range(self.n_qubits):
+                self.W[q] = self.adam.update(f"W_{q}", self.W[q], grads["W"][q])
+        elif self.optimizer == "sgd":
+            self.beta = standard_sgd_update(self.beta, grads["beta"], self.lr)
+            self.bias = standard_sgd_update(self.bias, grads["bias"], self.lr)
+            self.enc = standard_sgd_update(self.enc, grads["enc"], self.lr)
+            self.var = standard_sgd_update(self.var, grads["var"], self.lr)
+            for q in range(self.n_qubits):
+                self.W[q] = standard_sgd_update(self.W[q], grads["W"][q], self.lr)
+        else: # supergd
+            self.beta = supergd_update(self.beta, grads["beta"], self.lr, self.lam)
+            self.bias = supergd_update(self.bias, grads["bias"], self.lr, self.lam)
+            self.enc = supergd_update(self.enc, grads["enc"], self.lr, self.lam)
+            self.var = supergd_update(self.var, grads["var"], self.lr, self.lam)
+            for q in range(self.n_qubits):
+                self.W[q] = supergd_update(self.W[q], grads["W"][q], self.lr, self.lam)
+                
         return p
 
-    def fit(self, X_train, y_train, epochs=50, fast_grad=True, verbose=False):
+    def fit(self, X_train, y_train, epochs=50, fast_grad=True, X_val=None, y_val=None, verbose=False):
         loss_history = []
         acc_history = []
+        val_loss_history = []
+        val_acc_history = []
         n_samples = len(X_train)
         
         for epoch in range(epochs):
@@ -360,9 +470,25 @@ class QuantumInspiredClassifier:
             loss_history.append(epoch_loss)
             acc_history.append(epoch_acc)
             
-            if verbose and ((epoch + 1) % 10 == 0 or epoch == 0):
-                print(f"Epoch {epoch+1:2d}/{epochs:2d} | Loss: {epoch_loss:.4f} | Acc: {epoch_acc:.2f}%")
+            if X_val is not None and y_val is not None:
+                val_probs = self.predict_proba(X_val)
+                val_preds = (val_probs >= 0.5).astype(int)
+                val_loss = float(np.mean([bce_loss(y_val[k], val_probs[k]) for k in range(len(y_val))]))
+                val_acc = float(np.mean(val_preds == y_val) * 100.0)
+                val_loss_history.append(val_loss)
+                val_acc_history.append(val_acc)
                 
+            if verbose and ((epoch + 1) % 10 == 0 or epoch == 0):
+                val_str = f" | Val Acc: {val_acc_history[-1]:.2f}%" if X_val is not None else ""
+                print(f"Epoch {epoch+1:2d}/{epochs:2d} | Loss: {epoch_loss:.4f} | Acc: {epoch_acc:.2f}%{val_str}")
+                
+        if X_val is not None:
+            return {
+                "train_loss": loss_history,
+                "train_acc": acc_history,
+                "val_loss": val_loss_history,
+                "val_acc": val_acc_history
+            }
         return loss_history, acc_history
 
     def predict_proba(self, X):

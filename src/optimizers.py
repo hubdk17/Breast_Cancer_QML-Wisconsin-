@@ -36,16 +36,26 @@ class AdamOptimizer:
         self.eps = eps
         self.m = {}
         self.v = {}
-        self.t = 0
+        self.t = {}
         
     def update(self, key, param, grad):
+        p_arr = np.asarray(param, dtype=float)
+        g_arr = np.asarray(grad, dtype=float)
+        
         if key not in self.m:
-            self.m[key] = np.zeros_like(param)
-            self.v[key] = np.zeros_like(param)
-        self.t += 1
-        self.m[key] = self.beta1 * self.m[key] + (1 - self.beta1) * grad
-        self.v[key] = self.beta2 * self.v[key] + (1 - self.beta2) * (grad ** 2)
-        m_hat = self.m[key] / (1 - self.beta1 ** self.t)
-        v_hat = self.v[key] / (1 - self.beta2 ** self.t)
-        return param - self.lr * m_hat / (np.sqrt(v_hat) + self.eps)
+            self.m[key] = np.zeros_like(p_arr)
+            self.v[key] = np.zeros_like(p_arr)
+            self.t[key] = 0
+            
+        self.t[key] += 1
+        t = self.t[key]
+        self.m[key] = self.beta1 * self.m[key] + (1.0 - self.beta1) * g_arr
+        self.v[key] = self.beta2 * self.v[key] + (1.0 - self.beta2) * (g_arr ** 2)
+        
+        m_hat = self.m[key] / (1.0 - self.beta1 ** t)
+        v_hat = self.v[key] / (1.0 - self.beta2 ** t)
+        
+        step = self.lr * m_hat / (np.sqrt(v_hat) + self.eps)
+        new_p = p_arr - step
+        return float(new_p) if np.isscalar(param) or p_arr.ndim == 0 else new_p
 

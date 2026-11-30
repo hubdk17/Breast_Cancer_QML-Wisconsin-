@@ -92,15 +92,16 @@ def run_cross_dataset_benchmarks(max_workers=10):
     tasks = []
     
     for ds_key, ds_title, pos_label in DATASETS:
-        X, y, feat_names = load_biomedical_dataset(ds_key)
+        X, y, feat_names, groups = load_biomedical_dataset(ds_key, return_groups=True)
         n_features = X.shape[1]
         n_qubits = 3
         
-        print(f"\nQueueing tasks for {ds_title}: {len(X)} samples, {n_features} features...")
+        n_grp = len(np.unique(groups)) if groups is not None else 0
+        print(f"\nQueueing tasks for {ds_title}: {len(X)} samples, {n_features} features (Subject Groups: {n_grp})...")
         
         for seed in SEEDS:
-            X_tr, X_te, y_tr, y_te, _ = get_train_test_data(X, y, test_size=0.2, random_state=seed)
-            ranked_idx, _, _, _ = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=seed, n_repeats=10)
+            X_tr, X_te, y_tr, y_te, _ = get_train_test_data(X, y, groups=groups, test_size=0.2, random_state=seed)
+            ranked_idx, _, _ = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=seed, n_repeats=10, use_oof=True)
             
             # Classical baseline
             tasks.append((ds_key, ds_title, pos_label, "SVM_RBF", seed, X_tr, y_tr, X_te, y_te, None, n_qubits))

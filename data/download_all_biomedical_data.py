@@ -32,20 +32,21 @@ def prepare_parkinsons():
     y = p.data.targets["status"].values.astype(int) # 1 = PD (147), 0 = Healthy (48)
     df = X.copy()
     df["target"] = y
+    # Save subject ID parsed from name (e.g. phon_R01_S01_1 -> S01) to support Subject-Independent Group Evaluation
+    df["subject_id"] = p.data.ids["name"].apply(lambda s: s.split("_")[2]).values
     df.to_csv(csv_path, index=False)
-    print(f"[Parkinsons] Saved: {csv_path} | Shape: {df.shape} | Target counts: {np.bincount(y)}")
+    print(f"[Parkinsons] Saved: {csv_path} | Shape: {df.shape} | Subjects: {df['subject_id'].nunique()} | Target counts: {np.bincount(y)}")
 
 def prepare_heart_disease():
     csv_path = os.path.join(DATA_DIR, "heart_disease.csv")
     h = fetch_ucirepo(id=45)
     X = h.data.features.copy()
-    # Impute missing values with median
-    X = X.fillna(X.median())
+    # Retain NaNs in raw storage to ensure imputation is performed strictly on training splits
     y = (h.data.targets["num"].values > 0).astype(int) # 1 = Heart Disease (139), 0 = Healthy (164)
     df = X.copy()
     df["target"] = y
     df.to_csv(csv_path, index=False)
-    print(f"[Heart Disease] Saved: {csv_path} | Shape: {df.shape} | Target counts: {np.bincount(y)}")
+    print(f"[Heart Disease] Saved: {csv_path} | Shape: {df.shape} | Missing: {df.isna().sum().sum()} | Target counts: {np.bincount(y)}")
 
 def prepare_coimbra():
     csv_path = os.path.join(DATA_DIR, "coimbra.csv")

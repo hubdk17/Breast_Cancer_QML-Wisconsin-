@@ -57,13 +57,20 @@ class NumberedCanvas(canvas.Canvas):
         self.restoreState()
 
 def clean_text_for_reportlab(text):
-    # Escape xml entities
-    t = text.replace("&", "&amp;")
-    # Convert markdown bold/italics to html tags
-    t = re.sub(r'\*\*(.*?)\*\*', r'<b>\1</b>', t)
-    t = re.sub(r'(?<!\*)\*(?!\*)(.*?)\*', r'<i>\1</i>', t)
-    # Clean latex math delimiters for display
-    t = re.sub(r'\$(.*?)\$', r'<i>\1</i>', t)
+    # Standardize br tags
+    t = re.sub(r'<br\s*/?>', '__BR_TAG__', text, flags=re.IGNORECASE)
+    # Escape &
+    t = t.replace("&", "&amp;")
+    # Convert markdown bold/italics
+    t = re.sub(r'\*\*(.*?)\*\*', r'__B_START__\1__B_END__', t)
+    t = re.sub(r'(?<!\*)\*(?!\*)(.*?)\*', r'__I_START__\1__I_END__', t)
+    t = re.sub(r'\$(.*?)\$', r'__I_START__\1__I_END__', t)
+    # Escape any remaining < and >
+    t = t.replace("<", "&lt;").replace(">", "&gt;")
+    # Restore valid XML formatting tags
+    t = t.replace('__BR_TAG__', '<br/>')
+    t = t.replace('__B_START__', '<b>').replace('__B_END__', '</b>')
+    t = t.replace('__I_START__', '<i>').replace('__I_END__', '</i>')
     return t
 
 def generate_pdf(md_path, pdf_path):
@@ -308,7 +315,7 @@ def generate_pdf(md_path, pdf_path):
         line_strip = line.strip()
         
         # Check for figure embeds
-        fig_match = re.search(r'\[See results/figures/(figure\d+.*?\.png)', line_strip)
+        fig_match = re.search(r'\[See results/figures/(.*?\.png)', line_strip)
         if fig_match:
             fig_filename = fig_match.group(1)
             fig_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "results", "figures", fig_filename)
@@ -389,4 +396,9 @@ if __name__ == "__main__":
     md_in = os.path.join(base_dir, "paper", "manuscript_clean_submission.md")
     pdf_out = os.path.join(base_dir, "paper", "manuscript_clean_submission.pdf")
     generate_pdf(md_in, pdf_out)
+    
+    rebuttal_in = os.path.join(base_dir, "paper", "response_to_reviewers_R2.md")
+    rebuttal_out = os.path.join(base_dir, "paper", "response_to_reviewers_R2.pdf")
+    if os.path.exists(rebuttal_in):
+        generate_pdf(rebuttal_in, rebuttal_out)
 

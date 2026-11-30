@@ -1,0 +1,52 @@
+{
+  "QIVC (Proposed)": {
+    "architecture_type": "Quantum-Inspired VQC (3-Qubit)",
+    "trainable_parameters": 40,
+    "training_time_sec": 53.974,
+    "train_time_per_epoch_ms": 1079.47,
+    "inference_latency_mean_us": 131.88,
+    "inference_latency_std_us": 55.6,
+    "asymptotic_time_complexity": "O(E * N * (D + 2^n))",
+    "asymptotic_inference_complexity": "O(D + 2^n)"
+  },
+  "SVM (RBF)": {
+    "architecture_type": "Classical Kernel Machine",
+    "trainable_parameters": 3008,
+    "training_time_sec": 0.047,
+    "train_time_per_epoch_ms": 46.84,
+    "inference_latency_mean_us": 207.29,
+    "inference_latency_std_us": 85.04,
+    "asymptotic_time_complexity": "O(N^2 * D + N^3)",
+    "asymptotic_inference_complexity": "O(N_sv * D)"
+  },
+  "XGBoost": {
+    "architecture_type": "Gradient Boosted Decision Trees",
+    "trainable_parameters": 1500,
+    "training_time_sec": 2.921,
+    "train_time_per_epoch_ms": 29.21,
+    "inference_latency_mean_us": 346.22,
+    "inference_latency_std_us": 184.69,
+    "asymptotic_time_complexity": "O(T * d_max * N * D * log(N))",
+    "asymptotic_inference_complexity": "O(T * d_max)"
+  },
+  "Classical MLP": {
+    "architecture_type": "Multi-Layer Perceptron",
+    "trainable_parameters": 641,
+    "training_time_sec": 0.348,
+    "train_time_per_epoch_ms": 1.74,
+    "inference_latency_mean_us": 199.99,
+    "inference_latency_std_us": 96.67,
+    "asymptotic_time_complexity": "O(E * N * sum(h_i * h_{i+1}))",
+    "asymptotic_inference_complexity": "O(sum(h_i * h_{i+1}))"
+  },
+  "Ridge Classifier": {
+    "architecture_type": "Linear Regularized Classifier",
+    "trainable_parameters": 31,
+    "training_time_sec": 0.0333,
+    "train_time_per_epoch_ms": 33.26,
+    "inference_latency_mean_us": 171.47,
+    "inference_latency_std_us": 90.53,
+    "asymptotic_time_complexity": "O(N * D^2 + D^3)",
+    "asymptotic_inference_complexity": "O(D)"
+  }
+}

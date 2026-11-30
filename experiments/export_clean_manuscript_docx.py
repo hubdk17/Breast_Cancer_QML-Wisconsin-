@@ -152,10 +152,10 @@ def export_clean_manuscript(md_path, docx_path):
         line_strip = line.strip()
         
         # Check for figure embeds
-        fig_match = re.search(r'\[See results/figures/(figure\d+.*?\.png)', line_strip)
+        fig_match = re.search(r'\[See results/figures/(.*?\.png)', line_strip)
         if fig_match:
-            fig_filename = fig_match.group(1)
-            fig_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "results", "figures", fig_filename)
+            fig_relpath = fig_match.group(1)
+            fig_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "results", "figures", fig_relpath)
             if os.path.exists(fig_path):
                 p_img = doc.add_paragraph()
                 p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -260,4 +260,9 @@ if __name__ == "__main__":
     md_in = os.path.join(base_dir, "paper", "manuscript_clean_submission.md")
     docx_out = os.path.join(base_dir, "paper", "manuscript_clean_submission.docx")
     export_clean_manuscript(md_in, docx_out)
+    
+    rebuttal_in = os.path.join(base_dir, "paper", "response_to_reviewers_R2.md")
+    rebuttal_out = os.path.join(base_dir, "paper", "response_to_reviewers_R2.docx")
+    if os.path.exists(rebuttal_in):
+        export_clean_manuscript(rebuttal_in, rebuttal_out)
 

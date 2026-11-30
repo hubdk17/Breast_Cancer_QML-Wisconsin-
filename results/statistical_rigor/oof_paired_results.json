@@ -1,0 +1,42 @@
+{
+  "metrics_ibip": {
+    "accuracy": 97.36379613356766,
+    "precision": 97.23756906077348,
+    "recall": 98.59943977591037,
+    "specificity": 95.28301886792453,
+    "f1": 97.91376912378304,
+    "roc_auc": 0.9918212568046086,
+    "confusion_matrix": {
+      "TN": 202,
+      "FP": 10,
+      "FN": 5,
+      "TP": 352
+    }
+  },
+  "metrics_sequential": {
+    "accuracy": 97.18804920913884,
+    "precision": 96.96969696969697,
+    "recall": 98.59943977591037,
+    "specificity": 94.81132075471697,
+    "f1": 97.77777777777777,
+    "roc_auc": 0.9931029015379736,
+    "confusion_matrix": {
+      "TN": 201,
+      "FP": 11,
+      "FN": 5,
+      "TP": 352
+    }
+  },
+  "mcnemar": {
+    "n_both_correct": 546,
+    "n_a_only": 8,
+    "n_b_only": 7,
+    "n_both_wrong": 8,
+    "statistic": 7.0,
+    "p_value": 1.0
+  },
+  "wilcoxon_brier": {
+    "statistic": 63940.0,
+    "p_value": 1.2457373145518803e-05
+  }
+}

@@ -12,15 +12,62 @@ uneven divisibility, e.g. 13 features across 3 qubits -> 5, 4, 4).
 """
 
 import numpy as np
+import numpy as np
 import xgboost as xgb
+from scipy.stats import spearmanr
 from sklearn.inspection import permutation_importance
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.feature_selection import mutual_info_classif, f_classif
+from sklearn.feature_selection import mutual_info_classif, f_classif, RFE
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import StratifiedKFold
 
-def compute_xgboost_permutation_ranking(X_train, y_train, random_state=42, n_repeats=20):
+def compute_oof_xgboost_permutation_ranking(X_train, y_train, n_splits=5, random_state=42, n_repeats=20):
     """
-    Fits an XGBoost classifier on training data and computes permutation importance.
+    Computes permutation importance using out-of-fold (OOF) validation partitions strictly
+    within the training data, ensuring zero train-set overfitting bias and deterministic execution.
     """
+    skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=random_state)
+    n_features = X_train.shape[1]
+    fold_importances = []
+
+    for fold, (train_idx, val_idx) in enumerate(skf.split(X_train, y_train)):
+        X_tr, y_tr = X_train[train_idx], y_train[train_idx]
+        X_val, y_val = X_train[val_idx], y_train[val_idx]
+
+        model = xgb.XGBClassifier(
+            n_estimators=100,
+            max_depth=3,
+            learning_rate=0.05,
+            subsample=0.8,
+            colsample_bytree=0.8,
+            eval_metric="logloss",
+            random_state=random_state + fold,
+            n_jobs=1
+        )
+        model.fit(X_tr, y_tr)
+
+        perm = permutation_importance(
+            model,
+            X_val,
+            y_val,
+            n_repeats=n_repeats,
+            random_state=random_state + fold,
+            n_jobs=1
+        )
+        fold_importances.append(perm.importances_mean)
+
+    mean_importances = np.mean(fold_importances, axis=0)
+    std_importances = np.std(fold_importances, axis=0)
+    ranked_indices = np.argsort(mean_importances)[::-1]
+    return ranked_indices, mean_importances, std_importances
+
+def compute_xgboost_permutation_ranking(X_train, y_train, random_state=42, n_repeats=20, use_oof=True):
+    """
+    Fits XGBoost and computes permutation importance. Defaults to out-of-fold validation.
+    """
+    if use_oof:
+        return compute_oof_xgboost_permutation_ranking(X_train, y_train, random_state=random_state, n_repeats=n_repeats)
+        
     xgb_model = xgb.XGBClassifier(
         n_estimators=100,
         max_depth=3,
@@ -29,7 +76,7 @@ def compute_xgboost_permutation_ranking(X_train, y_train, random_state=42, n_rep
         colsample_bytree=0.8,
         eval_metric="logloss",
         random_state=random_state,
-        n_jobs=-1
+        n_jobs=1
     )
     xgb_model.fit(X_train, y_train)
     
@@ -39,11 +86,11 @@ def compute_xgboost_permutation_ranking(X_train, y_train, random_state=42, n_rep
         y_train,
         n_repeats=n_repeats,
         random_state=random_state,
-        n_jobs=-1
+        n_jobs=1
     )
     
     ranked_indices = np.argsort(perm.importances_mean)[::-1]
-    return ranked_indices, perm.importances_mean, perm.importances_std, xgb_model
+    return ranked_indices, perm.importances_mean, perm.importances_std
 
 def compute_feature_ranking(X_train, y_train, method="xgboost", random_state=42, n_repeats=20):
     """
@@ -52,7 +99,7 @@ def compute_feature_ranking(X_train, y_train, method="xgboost", random_state=42,
     Parameters:
         X_train (np.ndarray): Scaled training features.
         y_train (np.ndarray): Training labels.
-        method (str): 'xgboost', 'random_forest', 'mutual_info', or 'anova_f'.
+        method (str): 'xgboost', 'xgboost_in_sample', 'random_forest', 'mutual_info', 'anova_f', 'rfe'.
         random_state (int): Seed for stochastic methods.
         n_repeats (int): Number of permutations for permutation importance.
         
@@ -61,13 +108,16 @@ def compute_feature_ranking(X_train, y_train, method="xgboost", random_state=42,
         scores (np.ndarray): Computed importance/relevance scores for each feature.
     """
     method = method.lower()
-    if method in ["xgboost", "xgb"]:
-        ranked, scores, _, _ = compute_xgboost_permutation_ranking(X_train, y_train, random_state=random_state, n_repeats=n_repeats)
+    if method in ["xgboost", "xgb", "xgboost_oof"]:
+        ranked, scores, _ = compute_oof_xgboost_permutation_ranking(X_train, y_train, random_state=random_state, n_repeats=n_repeats)
+        return ranked, scores
+    elif method in ["xgboost_in_sample", "xgb_insample"]:
+        ranked, scores, _ = compute_xgboost_permutation_ranking(X_train, y_train, random_state=random_state, n_repeats=n_repeats, use_oof=False)
         return ranked, scores
     elif method in ["random_forest", "rf"]:
-        rf = RandomForestClassifier(n_estimators=100, max_depth=5, random_state=random_state, n_jobs=-1)
+        rf = RandomForestClassifier(n_estimators=100, max_depth=5, random_state=random_state, n_jobs=1)
         rf.fit(X_train, y_train)
-        perm = permutation_importance(rf, X_train, y_train, n_repeats=n_repeats, random_state=random_state, n_jobs=-1)
+        perm = permutation_importance(rf, X_train, y_train, n_repeats=n_repeats, random_state=random_state, n_jobs=1)
         scores = perm.importances_mean
         ranked = np.argsort(scores)[::-1]
         return ranked, scores
@@ -80,8 +130,50 @@ def compute_feature_ranking(X_train, y_train, method="xgboost", random_state=42,
         f_vals = np.nan_to_num(f_vals, nan=0.0)
         ranked = np.argsort(f_vals)[::-1]
         return ranked, f_vals
+    elif method in ["rfe", "recursive_feature_elimination"]:
+        estimator = LogisticRegression(max_iter=1000, random_state=random_state)
+        rfe = RFE(estimator=estimator, n_features_to_select=1, step=1)
+        rfe.fit(X_train, y_train)
+        # rfe.ranking_: 1 is best, D is worst
+        scores = -rfe.ranking_.astype(float)
+        ranked = np.argsort(scores)[::-1]
+        return ranked, scores
     else:
-        raise ValueError(f"Unknown ranking method: '{method}'. Supported: 'xgboost', 'random_forest', 'mutual_info', 'anova_f'")
+        raise ValueError(f"Unknown ranking method: '{method}'. Supported: 'xgboost', 'random_forest', 'mutual_info', 'anova_f', 'rfe'")
+
+def evaluate_ranking_stability(rankings_list, top_k=10):
+    """
+    Evaluates stability of rankings across multiple random seeds/folds:
+    - Pairwise Spearman rank correlation rho
+    - Pairwise Jaccard similarity of top-k feature sets
+    - Top-k frequency distribution
+    """
+    M = len(rankings_list)
+    spearman_cors = []
+    jaccards = []
+    
+    for i in range(M):
+        for j in range(i + 1, M):
+            rho, _ = spearmanr(rankings_list[i], rankings_list[j])
+            spearman_cors.append(rho)
+            
+            set_i = set(rankings_list[i][:top_k])
+            set_j = set(rankings_list[j][:top_k])
+            jaccard = len(set_i & set_j) / len(set_i | set_j)
+            jaccards.append(jaccard)
+            
+    # Frequency counts of features appearing in top-k
+    all_top_k = [f for r in rankings_list for f in r[:top_k]]
+    unique, counts = np.unique(all_top_k, return_counts=True)
+    freqs = dict(zip(unique, counts / M))
+    
+    return {
+        "mean_spearman_rho": float(np.mean(spearman_cors)) if spearman_cors else 1.0,
+        "std_spearman_rho": float(np.std(spearman_cors)) if spearman_cors else 0.0,
+        "mean_topk_jaccard": float(np.mean(jaccards)) if jaccards else 1.0,
+        "std_topk_jaccard": float(np.std(jaccards)) if jaccards else 0.0,
+        "topk_frequencies": freqs
+    }
 
 def get_feature_allocation(n_features=30, n_qubits=3, method="ibip", ranked_indices=None, seed=42):
     """

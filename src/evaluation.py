@@ -91,3 +91,106 @@ def compute_paired_statistics(scores_a, scores_b, name_a="IBIP", name_b="Sequent
         "differences": diff.tolist()
     }
 
+def compute_classification_metrics(y_true, y_pred, y_prob=None):
+    """
+    Computes comprehensive clinical classification metrics with positive class = 1.
+    """
+    y_true = np.asarray(y_true).astype(int)
+    y_pred = np.asarray(y_pred).astype(int)
+    
+    acc = accuracy_score(y_true, y_pred) * 100.0
+    prec = precision_score(y_true, y_pred, zero_division=0) * 100.0
+    rec = recall_score(y_true, y_pred, zero_division=0) * 100.0
+    f1 = f1_score(y_true, y_pred, zero_division=0) * 100.0
+    
+    tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
+    spec = (tn / (tn + fp)) * 100.0 if (tn + fp) > 0 else 0.0
+    
+    auc = np.nan
+    if y_prob is not None:
+        try:
+            auc = roc_auc_score(y_true, y_prob)
+        except Exception:
+            auc = np.nan
+            
+    return {
+        "accuracy": float(acc),
+        "precision": float(prec),
+        "recall": float(rec),
+        "specificity": float(spec),
+        "f1": float(f1),
+        "roc_auc": float(auc) if not np.isnan(auc) else 0.0,
+        "confusion_matrix": {"TN": int(tn), "FP": int(fp), "FN": int(fn), "TP": int(tp)}
+    }
+
+def compute_mcnemar_test(y_true, y_pred_a, y_pred_b):
+    """
+    Performs McNemar's test with continuity correction on paired sample predictions.
+    Contingency table:
+      b: A correct, B incorrect
+      c: A incorrect, B correct
+    """
+    y_true = np.asarray(y_true)
+    y_pred_a = np.asarray(y_pred_a)
+    y_pred_b = np.asarray(y_pred_b)
+    
+    corr_a = (y_pred_a == y_true)
+    corr_b = (y_pred_b == y_true)
+    
+    # a: both correct, d: both wrong
+    n00 = np.sum(corr_a & corr_b)
+    n01 = np.sum(corr_a & (~corr_b)) # A correct, B wrong
+    n10 = np.sum((~corr_a) & corr_b) # A wrong, B correct
+    n11 = np.sum((~corr_a) & (~corr_b))
+    
+    # Exact binomial test if discordant pairs < 25, else chi-square with Edwards continuity correction
+    total_discordant = n01 + n10
+    if total_discordant == 0:
+        stat = 0.0
+        p_value = 1.0
+    elif total_discordant < 25:
+        # Two-sided binomial test under H0: p = 0.5
+        stat = float(min(n01, n10))
+        p_value = float(2.0 * stats.binom.cdf(stat, total_discordant, 0.5))
+        p_value = min(1.0, p_value)
+    else:
+        stat = float((abs(n01 - n10) - 1.0) ** 2 / total_discordant)
+        p_value = float(1.0 - stats.chi2.cdf(stat, df=1))
+        
+    return {
+        "n_both_correct": int(n00),
+        "n_a_only": int(n01),
+        "n_b_only": int(n10),
+        "n_both_wrong": int(n11),
+        "statistic": float(stat),
+        "p_value": float(p_value)
+    }
+
+def compute_dietterich_5x2cv(diffs_5x2):
+    """
+    Dietterich's 5x2cv paired t-test.
+    Args:
+        diffs_5x2: list of 5 pairs (p_i1, p_i2) representing score differences in fold 1 and fold 2 of run i.
+    Returns:
+        dict with t_stat, p_value, df=5.
+    """
+    diffs = np.array(diffs_5x2) # shape (5, 2)
+    p11 = diffs[0, 0]
+    variances = []
+    for i in range(5):
+        mean_i = np.mean(diffs[i])
+        s_i2 = np.sum((diffs[i] - mean_i) ** 2) # df=1 for variance of 2 numbers: (p1-p2)^2 / 2
+        variances.append(s_i2)
+    s2_pooled = np.mean(variances)
+    if s2_pooled <= 1e-12:
+        t_stat = 0.0
+        p_val = 1.0
+    else:
+        t_stat = p11 / np.sqrt(s2_pooled)
+        p_val = float(2.0 * (1.0 - stats.t.cdf(abs(t_stat), df=5)))
+    return {
+        "t_stat": float(t_stat),
+        "p_value": float(p_val),
+        "df": 5
+    }
+
