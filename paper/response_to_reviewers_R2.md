@@ -18,7 +18,7 @@ In this second revision (R2), we have addressed every comment in full detail:
 5. **Justification of Quantum-Inspired Architecture (Comment 5):** We highlighted the extreme parameter efficiency of the QIVC (only **40 parameters** vs. 3,008 for kernel SVM and 1,500 for XGBoost), lowest per-sample inference latency (**$131.88\,\mu\text{s}$**), and its direct compilation mapping to 3-qubit, 2-CNOT physical NISQ quantum hardware.
 6. **Elimination of Recording-Level Leakage on Parkinson's (Comment 6):** We parsed patient identifiers across the 195 recordings and re-executed all benchmarks using **Subject-Independent Group Evaluation** (`GroupShuffleSplit` and `GroupKFold` on `subject_id`), guaranteeing zero inter-subject leakage across training and test partitions.
 7. **Elimination of Pre-Split Imputation Leakage on Heart Disease (Comment 7):** Missing clinical values were preserved in raw data and imputed strictly within each training fold using median imputation (`SimpleImputer(strategy='median')`), ensuring held-out test partitions remain completely unexposed during preprocessing.
-8. **Optimizer Verification, Gradient Checks, and Trajectories (Comment 8):** We benchmarked SuperGD against Adam and SGD across 5 seeds, verified analytic gradients against numerical central finite differences to $\epsilon = 10^{-6}$ (achieving a maximum absolute error of **$1.93 \times 10^{-10}$**), supplied epoch-by-epoch loss and validation accuracy convergence curves (Figure 11), performed a 25-point 2D hyperparameter sensitivity sweep across $(\eta, \lambda)$, and documented variance-scaled parameter initializations.
+8. **Optimizer Verification, Gradient Checks, and Trajectories (Comment 8):** We benchmarked SuperGD against Adam and SGD across 5 seeds, verified analytic gradients against numerical central finite differences to $\epsilon = 10^{-6}$ (achieving a maximum absolute error of **$1.93 \times 10^{-10}$**), supplied epoch-by-epoch loss and validation accuracy convergence curves (Figure 8), performed a 25-point 2D hyperparameter sensitivity sweep across $(\eta, \lambda)$, and documented variance-scaled parameter initializations.
 9. **Nuanced Discussion of Entanglement vs. Local Rotations (Comment 9):** We revised Section 4 to articulate how expressive power emerges from composing single-qubit Euler rotations with multi-qubit entangling gates, explained why uncoupled registers provide a strong baseline ($95.26\%$), and clarified the coordinating role of CNOT-Star ($+1.76\%$, $S(\rho_{Q_0}) = 0.4978$ bits).
 10. **Comprehensive Computational Complexity Table (Comment 10):** We incorporated Table 14 detailing trainable parameter counts, parameter memory footprints in KB, training times, per-sample inference latencies in $\mu\text{s}$, and asymptotic Big-$\mathcal{O}$ bounds across all evaluated models.
 
@@ -210,7 +210,7 @@ In response, we completely resolved this issue:
 > - Report parameter initialization procedures and optimization variability.*
 
 **Response:**  
-We thank the Reviewer for this comprehensive list of optimization rigor checks. We have performed all suggested experiments (`experiments/run_optimizer_gradient_verification.py`), now presented in **Section 2.7, Section 3.13 (Table 15), and Figure 11**:
+We thank the Reviewer for this comprehensive list of optimization rigor checks. We have performed all suggested experiments (`experiments/run_optimizer_gradient_verification.py`), now presented in **Section 2.7, Section 3.13 (Table 15), and Figure 8**:
 
 1. **Comparison with Conventional Optimizers (Table 15):**  
    We evaluated SuperGD, Adam, and SGD across 5 random seeds under identical conditions:
@@ -222,7 +222,7 @@ We thank the Reviewer for this comprehensive list of optimization rigor checks. 
    Analytic hybrid gradients were rigorously validated against numerical central finite differences ($\epsilon = 10^{-6}$) across all 40 parameters ($W, e, v, \beta, b$) across five sample points:
    - Maximum absolute error across all parameters: **$1.93 \times 10^{-10}$** (well below the $10^{-6}$ verification threshold).
    - Bias and linear readout gradients verified to $< 10^{-11}$.
-3. **Convergence Trajectories (Figure 11):**  
+3. **Convergence Trajectories (Figure 8):**  
    We plotted epoch-by-epoch (a) training BCE loss and (b) validation accuracy over 50 epochs for SuperGD, Adam, and SGD, showing smooth, monotonic loss decrease.
 4. **2D Hyperparameter Sensitivity Sweep for $\eta$ and $\lambda$:**  
    We evaluated a 25-point grid across learning rates $\eta \in \{0.001, 0.005, 0.01, 0.05, 0.1\}$ and interference strengths $\lambda \in \{0.0, 0.25, 0.5, 0.75, 1.0\}$. The model exhibited high stability: for $\eta \in [0.005, 0.01]$ and $\lambda \in [0.0, 0.75]$, accuracy remained stably between $95.61\%$ and $97.37\%$ with ROC-AUC $> 0.99$. Performance declined gracefully only under extreme boundary settings ($\eta = 0.10, \lambda = 1.0$).

@@ -142,6 +142,15 @@ The analytical results of Propositions 1 and 2 establish the formal conditions u
 2. **Unstructured or Importance-Ranked Tabular Topologies (When IBIP is Required):**  
    In general biomedical datasets where features lack a natural tripartite multi-scale structure—such as acoustic biomedical voice recordings in Parkinson's disease or heterogenous clinical risk indicators in Cleveland heart disease—features follow an arbitrary tabular ordering. If sorted by predictive importance, contiguous block assignment inevitably concentrates predictive variance into the leading register while assigning residual noise to trailing registers, triggering the register starvation proven in Proposition 2. In this setting, IBIP's round-robin interleaving is mathematically required to guarantee the bounded information dispersion of Proposition 1 ($\Delta S \le I_1 - I_D$), ensuring sustained gradient flow and active participation of all qubit registers throughout variational training.
 
+
+The structural distinction between contiguous block allocation and the proposed IBIP round-robin cyclic allocation is illustrated schematically in Figure 2.
+
+```
+                 Figure 2: Importance-Balanced Interleaved Projection (IBIP) Scheme
+   Contiguous Allocation (Register Starvation) vs. Proposed Round-Robin IBIP (Strictly Bounded Information Imbalance)
+                 [See results/figures/revision/fig2_ibip_illustration.png for 300 DPI render]
+```
+
 ### 2.5 Hybrid Quantum-Inspired Variational Classifier Architecture
 
 The classifier operates as a hybrid quantum-inspired parameterized model combining classical projection, complex statevector quantum circuit simulation, and classical readout.
@@ -166,6 +175,15 @@ The quantum circuit is simulated numerically via statevectors in complex Hilbert
 The expectation vector $z = [z_0, \dots, z_{n-1}]^T$ is mapped to a scalar logit via a linear layer with weights $\beta \in \mathbb{R}^n$ and bias $b \in \mathbb{R}$:
 $$\text{logit} = \sum_{q=0}^{n-1} \beta_q z_q + b, \quad \hat{y} = \sigma(\text{logit}) = \frac{1}{1 + e^{-\text{logit}}}$$
 where $\hat{y} \in (0, 1)$ represents the model's predicted probability of malignancy. Binary predictions are evaluated at a default threshold of $\tau = 0.50$.
+
+
+The overall end-to-end classification workflow—from data ingestion and in-train feature ranking to IBIP cyclic projection, statevector simulation, and linear readout—is summarized in Figure 1.
+
+```
+                 Figure 1: End-to-End Quantum-Inspired Variational Classification Workflow
+   Data Ingestion -> Stratified Partition -> XGBoost Ranking (Train-only) -> IBIP Allocation -> Hybrid QIVC Circuit -> Readout
+                 [See results/figures/revision/fig1_workflow.png for 300 DPI render]
+```
 
 ### 2.6 Circuit Interaction Topologies
 
@@ -313,6 +331,15 @@ Table 3 reports the evaluation of seven 3-qubit interaction topologies on WDBC u
 
 The **CNOT-Star** topology achieved the highest classification accuracy ($97.02\% \pm 0.48\%$) and ROC-AUC ($0.9962 \pm 0.0006$) among evaluated quantum-inspired models on WDBC, exceeding the linear CNOT-Chain ($95.79\%$) and cyclic CNOT-Ring ($95.96\%$).
 
+
+The comparative classification accuracies across all seven interaction graphs under IBIP and Sequential allocation are plotted in Figure 4.
+
+```
+                 Figure 4: Three-Qubit Interaction Topologies under IBIP and Sequential Allocation on WDBC
+         Test Accuracy Across 7 Interaction Graphs Comparing IBIP vs. Sequential Allocation (95% CI Error Bars)
+                 [See results/figures/revision/fig4_three_qubit_topologies.png for 300 DPI render]
+```
+
 ### 3.3 Controlled Ablation: IBIP vs. Sequential Partitioning on WDBC
 
 Table 4 presents the paired ablation comparison between IBIP and Sequential allocation across all topologies in the 3-qubit architecture on WDBC.
@@ -442,9 +469,9 @@ Table 9 summarizes the multi-metric performance and matched paired contrasts aga
 *Table 9. Four-way ablation study on WDBC dissecting feature grouping and interleaving on 3-qubit CNOT-Star QIVC ($n=5$ seeds).*
 
 ```
-                 Figure 8: Four-Way Ablation Analysis on WDBC
-        Mean Test Accuracy across 5 Matched Seeds with Paired Differences
-   [See results/figures/figure8_4way_ablation.png for publication-quality render]
+                 Figure 5: Four-Way Feature Allocation Ablation Study on WDBC
+        Mean Test Accuracy Across 5 Matched Seeds: Sequential, Random, Importance-Blocked, and IBIP
+   [See results/figures/revision/fig3_allocation_ablation.png for 300 DPI render]
 ```
 
 #### Observations on Feature Allocation Strategies
@@ -454,7 +481,7 @@ Table 9 summarizes the multi-metric performance and matched paired contrasts aga
 
 ### 3.9 Quantitative Interaction Topology Mechanics on WDBC: CNOT-Star vs. CNOT-Chain
 
-Among 3-qubit topologies on WDBC, CNOT-Star yielded higher accuracy than CNOT-Chain. To examine the differences between these geometries, we evaluated both topologies across graph network distances, subsystem von Neumann entanglement entropy $S(\rho_q)$, and gradient norms (Table 10 and Figure 10).
+Among 3-qubit topologies on WDBC, CNOT-Star yielded higher accuracy than CNOT-Chain. To examine the differences between these geometries, we evaluated both topologies across graph network distances, subsystem von Neumann entanglement entropy $S(\rho_q)$, and gradient norms (Table 10).
 
 | Quantitative Evaluation Metric | CNOT-Star Architecture | CNOT-Chain Architecture | Context / Observation |
 | :--- | :---: | :---: | :--- |
@@ -467,11 +494,7 @@ Among 3-qubit topologies on WDBC, CNOT-Star yielded higher accuracy than CNOT-Ch
 
 *Table 10. Quantitative architectural comparison between CNOT-Star and CNOT-Chain topologies on the WDBC dataset.*
 
-```
-       Figure 10: Quantitative Topology Analysis on WDBC (Star vs. Chain)
-   Subsystem Von Neumann Entanglement Entropy and Gradient Norm Dynamics
- [See results/figures/figure10_topology_quantitative_analysis.png for 300 DPI render]
-```
+
 
 1. **Path Lengths:** In CNOT-Star, the central hub ($Q_0$) connects directly to both peripheral registers ($Q_1$ and $Q_2$), giving a mean shortest path length of $1.333$, compared to $1.667$ in CNOT-Chain where communication between $Q_0$ and $Q_2$ traverses $Q_1$.
 2. **Subsystem Entanglement Entropy:** Single-qubit reduced density matrices $\rho_q = \text{Tr}_{\bar{q}}(|\psi\rangle\langle\psi|)$ indicate that the hub register in CNOT-Star exhibited $S(\rho_{Q_0}) = 0.4978$ bits of entanglement entropy, compared to $0.3100$ bits for $Q_0$ in CNOT-Chain.
@@ -565,12 +588,12 @@ To verify optimizer robustness (Reviewer Comment 8), we performed a comprehensiv
 *Table 15. Optimizer ablation on WDBC across 5 matched seeds comparing SuperGD against Adam and SGD.*
 
 ```
-                 Figure 11: Optimizer Convergence Trajectories on WDBC
+                 Figure 8: Optimization Dynamics and Empirical Gradient Convergence on WDBC
      (a) Training Loss Trajectory and (b) Validation Accuracy Trajectory Over 50 Epochs
-  [See results/figures/revision/figure_optimizer_convergence.png for publication-quality render]
+  [See results/figures/revision/figure_optimizer_convergence.png for 300 DPI render]
 ```
 
-As shown in Table 15 and Figure 11:
+As shown in Table 15 and Figure 8:
 1. **Convergence Behavior:** All three optimizers achieve stable, monotonic loss reduction over 50 epochs, reaching mean accuracies between $96.49\%$ and $97.02\%$. Adam converges slightly faster in early epochs, while SuperGD achieves the highest mean ROC-AUC ($0.9897 \pm 0.0088$).
 2. **Hyperparameter Grid Sensitivity:** Across the 25-point $(\eta, \lambda)$ grid, the model demonstrates stable performance: for learning rates $\eta \in [0.005, 0.010]$ and interference strengths $\lambda \in [0.0, 0.75]$, accuracy remains consistently between $95.61\%$ and $97.37\%$ with ROC-AUC exceeding $0.990$. Performance declines gracefully only under extreme boundary combinations ($\eta = 0.10, \lambda = 1.0$, accuracy $92.11\%$), confirming that the default settings ($\eta = 0.01, \lambda = 0.5$) occupy a broad and robust plateau.
 
