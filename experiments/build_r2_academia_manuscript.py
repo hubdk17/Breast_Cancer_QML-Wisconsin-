@@ -338,6 +338,13 @@ def _paired_row(df_paired, ds, comp):
     return float(row["Mean_Diff"]), str(row["CI95_Diff"]).replace("-", "−"), float(row["p_paired"])
 
 
+def _fmt_sci(val):
+    mant, exp = f"{val:.2e}".split("e")
+    exp_i = int(exp)
+    sign = "−" if exp_i < 0 else ""
+    return f"{mant} × 10^{{{sign}{abs(exp_i)}}}"
+
+
 def build_manuscript(res, marked=False):
     doc = Document(BASE_DOCX)
 
@@ -397,7 +404,7 @@ def build_manuscript(res, marked=False):
     )
     replace_paragraph_runs(
         P[11],
-        f"**Results:** On WDBC, sequential allocation—which isolates the mean, standard-error and worst-value families—outperformed IBIP for the three-qubit CNOT-Star model over 20 seeds (97.68% ± 1.15% vs. 96.62% ± 1.69%; difference −1.05 points, *p* = 0.013), with equal ROC-AUC (0.9935 vs. 0.9922, *p* = 0.455). Using exact parameter-shift gradients across *N* = 569 out-of-fold WDBC predictions, IBIP and sequential allocation tied in accuracy ({oof_i['accuracy']:.2f}%, McNemar *p* = {mc_is['p_value']:.2f}), while both surpassed importance-blocking ({oof_b['accuracy']:.2f}%, *p* = {mc_ib['p_value']:.3f}); under 5×2 cross-validation, accuracy differences were non-significant (Alpaydın *F* = {cv5x2['alpaydin_seq']['F']:.2f}, *p* = {cv5x2['alpaydin_seq']['p_value']:.3f}). IBIP remained consistent across five ranking criteria (95.26%–97.02%). Under leakage-free external protocols, removing patient overlap lowered RBF-SVM ROC-AUC on Parkinson's disease from 0.915 to {pd_svm[2]:.3f}; IBIP still exceeded importance-blocking on Parkinson's ({pd_ibip[0]:.2f}% vs. {pd_blk[0]:.2f}%) and heart disease ({hd_ibip[0]:.2f}% vs. {hd_blk[0]:.2f}%), though differences with 5 splits were non-significant. Expectation-level parameter-shift gradients matched finite differences within {grad_ex['overall_max_error']:.2e}, and SuperGD, Adam and SGD reached 97.37%–97.72% on WDBC.",
+        f"**Results:** On WDBC, sequential allocation—which isolates the mean, standard-error and worst-value families—outperformed IBIP for the three-qubit CNOT-Star model over 20 seeds (97.68% ± 1.15% vs. 96.62% ± 1.69%; difference −1.05 points, *p* = 0.013), with equal ROC-AUC (0.9935 vs. 0.9922, *p* = 0.455). Using exact parameter-shift gradients across *N* = 569 out-of-fold WDBC predictions, IBIP and sequential allocation tied in accuracy ({oof_i['accuracy']:.2f}%, McNemar *p* = {mc_is['p_value']:.2f}), while both surpassed importance-blocking ({oof_b['accuracy']:.2f}%, *p* = {mc_ib['p_value']:.3f}); under 5×2 cross-validation, accuracy differences were non-significant (Alpaydın *F* = {cv5x2['alpaydin_seq']['F']:.2f}, *p* = {cv5x2['alpaydin_seq']['p_value']:.3f}). IBIP remained consistent across five ranking criteria (95.26%–97.02%). Under leakage-free external protocols, removing patient overlap lowered RBF-SVM ROC-AUC on Parkinson's disease from 0.915 to {pd_svm[2]:.3f}; IBIP still exceeded importance-blocking on Parkinson's ({pd_ibip[0]:.2f}% vs. {pd_blk[0]:.2f}%) and heart disease ({hd_ibip[0]:.2f}% vs. {hd_blk[0]:.2f}%), though differences with 5 splits were non-significant. Expectation-level parameter-shift gradients matched finite differences within {_fmt_sci(grad_ex['overall_max_error'])}, and SuperGD, Adam and SGD reached 97.37%–97.72% on WDBC.",
         marked=marked,
     )
     replace_paragraph_runs(
@@ -495,10 +502,6 @@ def build_manuscript(res, marked=False):
     )
     # Add 2 rows to Table 2 (T[1]) cleanly
     tbl2 = T[1]
-    new_rows_t2 = [
-        ("Parameter initialization", "W_q ~ N(0, 1/d_q); e_q, v_q, beta_q ~ N(0, 0.1^2); b = 0"),
-        ("Comparative optimizers", "SuperGD (eta=0.01, lam=0.5); SGD (eta=0.01); Adam (eta=0.005)"),
-    ]
     row_t2_1 = tbl2.add_row()
     set_cell_text_formatted(row_t2_1.cells[0], "Parameter initialization", marked=marked)
     set_cell_text_formatted(row_t2_1.cells[1], "*W*_{q,j} ~ 𝒩(0, 1/*d*_{q}); *e*_{q}, *v*_{q}, β_{q} ~ 𝒩(0, 0.1^{2}); *b* = 0", marked=marked)
@@ -510,8 +513,13 @@ def build_manuscript(res, marked=False):
             set_cell_width_and_margins(c, 4500)
 
     # =========================================================================
-    # 6. SECTION 2.8 EXTERNAL DATASETS (P65–P67) — Comments 6 & 7
+    # 6. SECTION 2.8 EXTERNAL DATASETS (P64–P67) — Comments 6 & 7
     # =========================================================================
+    replace_paragraph_runs(
+        P[64],
+        "To check whether allocation effects observed on WDBC also appear in data with different feature structures, two additional UCI datasets were evaluated with the three-qubit CNOT-Star model under all four allocations (using 5-fold subject-independent cross-validation on Parkinson's disease and 5 stratified hold-out splits on Cleveland heart disease):",
+        marked=marked,
+    )
     replace_paragraph_runs(
         P[65],
         "**Parkinson's disease** [25]: 195 voice recordings from 31 individuals [25] indexed under 32 subject codes in the UCI repository file (*S01*–*S50*: 24 patient subjects, 147 recordings; 8 healthy controls, 48 recordings) across 22 acoustic features, allocated 8–7–7. Parkinson's disease is the positive class. In R1, splits occurred at the recording level, allowing recordings from the same individual in both partitions. To enforce strictly subject-independent evaluation in R2, recordings are partitioned using 5-fold stratified group cross-validation (*StratifiedGroupKFold* grouped on subject ID), guaranteeing zero subject overlap between training and test folds while preserving both classes in every fold. In column order, sequential allocation places fundamental-frequency and jitter measures on Q_{0}, shimmer and noise-to-harmonic measures on Q_{1}, and HNR plus non-linear dynamical measures (RPDE, DFA, spread1, spread2, D2, PPE) on Q_{2}.",
@@ -524,7 +532,7 @@ def build_manuscript(res, marked=False):
     )
     replace_paragraph_runs(
         P[67],
-        "For both external datasets, standardization (*StandardScaler*) and deterministic OOF XGBoost permutation ranking (*use_oof* = True) were fitted strictly within each training partition, matching WDBC. No resampling or class weighting was applied.",
+        "For both external datasets, standardization (*StandardScaler*) and deterministic OOF XGBoost permutation ranking (*use_oof* = True) were fitted strictly within each training partition, matching the revised WDBC ranking protocol. No resampling or class weighting was applied.",
         marked=marked,
     )
 
@@ -570,24 +578,45 @@ def build_manuscript(res, marked=False):
     t10_widths = [1800, 1850, 1450, 1050, 1950, 900]
     fmt_signed = lambda v: f"{v:+.2f}".replace("-", "−")
     t10_rows_data = [
-        ("Parkinson's disease", "IBIP", f"{pd_ibip[0]:.2f} ± {pd_ibip[1]:.2f}", f"{pd_ibip[2]:.4f}", "—", "—"),
-        ("(5-fold subject-indep.)", "Importance-Blocked", f"{pd_blk[0]:.2f} ± {pd_blk[1]:.2f}", f"{pd_blk[2]:.4f}", f"{fmt_signed(pd_diff_blk[0])} {pd_diff_blk[1]}", f"{pd_diff_blk[2]:.3f}"),
-        ("195 rec., 32 IDs", "Random", f"{pd_rnd[0]:.2f} ± {pd_rnd[1]:.2f}", f"{pd_rnd[2]:.4f}", f"{fmt_signed(pd_diff_rnd[0])} {pd_diff_rnd[1]}", f"{pd_diff_rnd[2]:.3f}"),
+        ("", "IBIP", f"{pd_ibip[0]:.2f} ± {pd_ibip[1]:.2f}", f"{pd_ibip[2]:.4f}", "—", "—"),
+        ("", "Importance-Blocked", f"{pd_blk[0]:.2f} ± {pd_blk[1]:.2f}", f"{pd_blk[2]:.4f}", f"{fmt_signed(pd_diff_blk[0])} {pd_diff_blk[1]}", f"{pd_diff_blk[2]:.3f}"),
+        ("", "Random", f"{pd_rnd[0]:.2f} ± {pd_rnd[1]:.2f}", f"{pd_rnd[2]:.4f}", f"{fmt_signed(pd_diff_rnd[0])} {pd_diff_rnd[1]}", f"{pd_diff_rnd[2]:.3f}"),
         ("", "Sequential", f"{pd_seq[0]:.2f} ± {pd_seq[1]:.2f}", f"{pd_seq[2]:.4f}", f"{fmt_signed(pd_diff_seq[0])} {pd_diff_seq[1]}", f"{pd_diff_seq[2]:.3f}"),
         ("", "SVM (RBF)", f"{pd_svm[0]:.2f} ± {pd_svm[1]:.2f}", f"{pd_svm[2]:.4f}", "—", "—"),
-        ("Heart disease", "IBIP", f"{hd_ibip[0]:.2f} ± {hd_ibip[1]:.2f}", f"{hd_ibip[2]:.4f}", "—", "—"),
-        ("(303 × 13; in-train", "Importance-Blocked", f"{hd_blk[0]:.2f} ± {hd_blk[1]:.2f}", f"{hd_blk[2]:.4f}", f"{fmt_signed(hd_diff_blk[0])} {hd_diff_blk[1]}", f"{hd_diff_blk[2]:.3f}"),
-        ("imputation & OOF rank)", "Random", f"{hd_rnd[0]:.2f} ± {hd_rnd[1]:.2f}", f"{hd_rnd[2]:.4f}", f"{fmt_signed(hd_diff_rnd[0])} {hd_diff_rnd[1]}", f"{hd_diff_rnd[2]:.3f}"),
+        ("", "IBIP", f"{hd_ibip[0]:.2f} ± {hd_ibip[1]:.2f}", f"{hd_ibip[2]:.4f}", "—", "—"),
+        ("", "Importance-Blocked", f"{hd_blk[0]:.2f} ± {hd_blk[1]:.2f}", f"{hd_blk[2]:.4f}", f"{fmt_signed(hd_diff_blk[0])} {hd_diff_blk[1]}", f"{hd_diff_blk[2]:.3f}"),
+        ("", "Random", f"{hd_rnd[0]:.2f} ± {hd_rnd[1]:.2f}", f"{hd_rnd[2]:.4f}", f"{fmt_signed(hd_diff_rnd[0])} {hd_diff_rnd[1]}", f"{hd_diff_rnd[2]:.3f}"),
         ("", "Sequential", f"{hd_seq[0]:.2f} ± {hd_seq[1]:.2f}", f"{hd_seq[2]:.4f}", f"{fmt_signed(hd_diff_seq[0])} {hd_diff_seq[1]}", f"{hd_diff_seq[2]:.3f}"),
         ("", "SVM (RBF)", f"{hd_svm[0]:.2f} ± {hd_svm[1]:.2f}", f"{hd_svm[2]:.4f}", "—", "—"),
     ]
     for ri, rdata in enumerate(t10_rows_data):
         row_obj = tbl10.rows[1 + ri]
-        for j, val in enumerate(rdata):
+        for j in range(1, 6):
             cell = row_obj.cells[j]
             set_cell_width_and_margins(cell, t10_widths[j])
-            align = WD_ALIGN_PARAGRAPH.LEFT if j in (0, 1) else WD_ALIGN_PARAGRAPH.CENTER
-            set_cell_text_formatted(cell, val, align=align, font_size_pt=9.0, marked=marked)
+            align = WD_ALIGN_PARAGRAPH.LEFT if j == 1 else WD_ALIGN_PARAGRAPH.CENTER
+            set_cell_text_formatted(cell, rdata[j], align=align, font_size_pt=9.0, marked=marked)
+
+    # Clear Column 0 across rows 1..10, apply shading before vertical merge, then merge blocks cleanly
+    for r in range(1, 11):
+        c0 = tbl10.rows[r].cells[0]
+        clear_paragraph_runs(c0.paragraphs[0])
+        set_cell_width_and_margins(c0, t10_widths[0])
+        if marked:
+            shade_cell(c0, SUBTLE_SHADE)
+    c_pd = tbl10.cell(1, 0).merge(tbl10.cell(5, 0))
+    c_hd = tbl10.cell(6, 0).merge(tbl10.cell(10, 0))
+    for merged_cell, label_text in [
+        (c_pd, "Parkinson's disease\n(5-fold subject-indep.,\n195 rec., 32 IDs)"),
+        (c_hd, "Heart disease\n(303 × 13; in-train\nimputation & OOF rank)"),
+    ]:
+        for extra_p in list(merged_cell.paragraphs)[1:]:
+            extra_p._element.getparent().remove(extra_p._element)
+        tcPr = merged_cell._tc.get_or_add_tcPr()
+        for old_va in tcPr.findall(qn("w:vAlign")):
+            tcPr.remove(old_va)
+        tcPr.append(parse_xml(f'<w:vAlign {nsdecls("w")} w:val="center"/>'))
+        set_cell_text_formatted(merged_cell, label_text, align=WD_ALIGN_PARAGRAPH.LEFT, font_size_pt=9.0, marked=marked)
 
     replace_paragraph_runs(
         P[102],
@@ -678,7 +707,7 @@ def build_manuscript(res, marked=False):
     make_paragraph_before(p_disc, "3.11 Gradient Verification, Optimizer Comparison, and Hyperparameter Sensitivity", kind="subhead", marked=marked)
     make_paragraph_before(
         p_disc,
-        f"Across five WDBC training samples verified against central finite differences (ε = 10^{{−6}}), exact expectation-level PSR gradients (*exact* mode) achieved a maximum absolute error of {grad_ex['overall_max_error']:.2e} (mean error {grad_ex['mean_abs_error']:.2e}, cosine similarity {grad_ex['mean_cosine_similarity']:.6f}). R1's sigmoid-level shift approximation (*approx* mode) differed in scalar magnitude (max error {grad_ap['overall_max_error']:.3f}) due to the omitted *σ*'(logit) and readout Jacobian factors, yet maintained strong directional alignment (mean cosine similarity {grad_ap['mean_cosine_similarity']:.4f}). Across the standard five seeds (Table 13, Figure 6), all optimizers converged reliably: on sequential CNOT-Star, SuperGD (exact) reached {os_seq['supergd_exact']['test_accuracy_mean']:.2f}% ± {os_seq['supergd_exact']['test_accuracy_std']:.2f}%, matching R1's shift estimator ({os_seq['supergd_approx']['test_accuracy_mean']:.2f}% ± {os_seq['supergd_approx']['test_accuracy_std']:.2f}%), standard SGD ({os_seq['sgd']['test_accuracy_mean']:.2f}% ± {os_seq['sgd']['test_accuracy_std']:.2f}%), and Adam ({os_seq['adam']['test_accuracy_mean']:.2f}% ± {os_seq['adam']['test_accuracy_std']:.2f}%), which converged more rapidly during epochs 1–10 (Figure 6). Sequential allocation exceeded IBIP under all four optimizer variants, and SuperGD conferred no accuracy advantage over standard SGD. Holding split 42 fixed across 10 independent parameter initializations yielded narrow accuracy variance ({init_var['supergd_exact']['accuracy_mean']:.2f}% ± {init_var['supergd_exact']['accuracy_std']:.2f}% for SuperGD; {init_var['adam']['accuracy_mean']:.2f}% ± {init_var['adam']['accuracy_std']:.2f}% for Adam; {init_var['sgd']['accuracy_mean']:.2f}% ± {init_var['sgd']['accuracy_std']:.2f}% for SGD, all spanning 95.61%–97.37%). Across a 25-point hyperparameter sweep (η ∈ {{0.001, 0.005, 0.01, 0.05, 0.1}}, λ ∈ {{0.0, 0.25, 0.5, 0.75, 1.0}}), accuracy remained between {min(hp_sweep[e][l]['test_accuracy'] for e in ['0.001','0.005','0.01'] for l in ['0.0','0.25','0.5','0.75']):.2f}% and {max(hp_sweep[e][l]['test_accuracy'] for e in ['0.001','0.005','0.01'] for l in ['0.0','0.25','0.5','0.75']):.2f}% across η ∈ [0.001, 0.01] and λ ∈ [0.0, 0.75], degrading only at boundary instability settings (λ = 1.0 or η ≥ 0.05; lowest {min(hp_sweep[e][l]['test_accuracy'] for e in hp_sweep for l in hp_sweep[e]):.2f}% at η = 0.001, λ = 1.0).",
+        f"Across five WDBC training samples verified against central finite differences (ε = 10^{{−6}}), exact expectation-level PSR gradients (*exact* mode) achieved a maximum absolute error of {_fmt_sci(grad_ex['overall_max_error'])} (mean error {_fmt_sci(grad_ex['mean_abs_error'])}, cosine similarity {grad_ex['mean_cosine_similarity']:.6f}). R1's sigmoid-level shift approximation (*approx* mode) differed in scalar magnitude (max error {grad_ap['overall_max_error']:.3f}) due to the omitted *σ*'(logit) and readout Jacobian factors, yet maintained strong directional alignment (mean cosine similarity {grad_ap['mean_cosine_similarity']:.4f}). Across the standard five seeds (Table 13, Figure 6), all optimizers converged reliably: on sequential CNOT-Star, SuperGD (exact) reached {os_seq['supergd_exact']['test_accuracy_mean']:.2f}% ± {os_seq['supergd_exact']['test_accuracy_std']:.2f}%, matching R1's shift estimator ({os_seq['supergd_approx']['test_accuracy_mean']:.2f}% ± {os_seq['supergd_approx']['test_accuracy_std']:.2f}%), standard SGD ({os_seq['sgd']['test_accuracy_mean']:.2f}% ± {os_seq['sgd']['test_accuracy_std']:.2f}%), and Adam ({os_seq['adam']['test_accuracy_mean']:.2f}% ± {os_seq['adam']['test_accuracy_std']:.2f}%), which converged more rapidly during epochs 1–10 (Figure 6). Sequential allocation exceeded IBIP under all four optimizer variants, and SuperGD conferred no accuracy advantage over standard SGD. Holding split 42 fixed across 10 independent parameter initializations yielded narrow accuracy variance ({init_var['supergd_exact']['accuracy_mean']:.2f}% ± {init_var['supergd_exact']['accuracy_std']:.2f}% for SuperGD; {init_var['adam']['accuracy_mean']:.2f}% ± {init_var['adam']['accuracy_std']:.2f}% for Adam; {init_var['sgd']['accuracy_mean']:.2f}% ± {init_var['sgd']['accuracy_std']:.2f}% for SGD, all spanning 95.61%–97.37%). Across a 25-point hyperparameter sweep (η ∈ {{0.001, 0.005, 0.01, 0.05, 0.1}}, λ ∈ {{0.0, 0.25, 0.5, 0.75, 1.0}}), accuracy remained between {min(hp_sweep[e][l]['test_accuracy'] for e in ['0.001','0.005','0.01'] for l in ['0.0','0.25','0.5','0.75']):.2f}% and {max(hp_sweep[e][l]['test_accuracy'] for e in ['0.001','0.005','0.01'] for l in ['0.0','0.25','0.5','0.75']):.2f}% across η ∈ [0.001, 0.01] and λ ∈ [0.0, 0.75], degrading only at boundary instability settings (λ = 1.0 or η ≥ 0.05; lowest {min(hp_sweep[e][l]['test_accuracy'] for e in hp_sweep for l in hp_sweep[e]):.2f}% at η = 0.001, λ = 1.0).",
         kind="body", marked=marked,
     )
     t13_headers = ["Optimizer / Mode", "Seq. Acc. (%)", "Seq. Sens / Spec (%)", "Seq. ROC-AUC", "IBIP Acc. (%)", "IBIP ROC-AUC"]
@@ -702,7 +731,7 @@ def build_manuscript(res, marked=False):
     insert_styled_table_before(doc, p_disc, t13_headers, t13_rows, [2550, 1250, 1400, 1300, 1250, 1250], left_align_cols=[0], marked=marked)
     make_paragraph_before(
         p_disc,
-        "Table 13. Optimizer ablation across the standard 5 WDBC seeds (3-qubit CNOT-Star, Malignant = positive class), contrasting SuperGD (exact expectation-level PSR vs. R1's sigmoid-shift estimate), Adam and standard SGD under both Sequential and IBIP allocation.",
+        "Table 13. Optimizer ablation across the standard 5 WDBC seeds (3-qubit CNOT-Star, Malignant = positive class), contrasting SuperGD (exact expectation-level PSR vs. R1's sigmoid-shift estimate), Adam and standard SGD under both Sequential and IBIP allocation. IBIP uses the deterministic OOF XGBoost ranker (so R1's shift estimator yields 95.61% ± 2.56% vs. 95.26% ± 2.02% under R1's multithreaded in-train ranker in Table 3, while rank-free sequential matches Table 3 identically at 97.37% ± 2.24%).",
         kind="tbl_caption", marked=marked,
     )
     p_fig6 = make_paragraph_before(p_disc, "", kind="image", marked=marked)
@@ -758,7 +787,7 @@ def build_manuscript(res, marked=False):
     # =========================================================================
     replace_paragraph_runs(
         P[108],
-        f"Sequential allocation outperformed IBIP on WDBC across 20 seeds (97.68% vs. 96.62%, *p* = 0.013) because WDBC's column layout is already biologically balanced: features 0–9 summarize nuclear means, features 10–19 standard errors, and features 20–29 worst values of the same ten morphological traits. Assigning one descriptor family per qubit preserves within-family correlation and scale while furnishing every register with strong cellular predictors. In contrast, empirical permutation importance on correlated WDBC predictors exhibits split-to-split rank variance (OOF XGBoost Spearman ρ = {rs_sp['xgboost']['mean_spearman_rho']:.3f}, Table 12), introducing allocation noise when features are re-ordered across splits. Even so, distributing signal across qubits remains essential: packing top-ranked predictors into a single qubit (importance-blocked) leaves trailing registers under-utilized and consistently drops performance—by 2.5 percentage points in the 5-seed WDBC ablation (Table 5), 1.76 points on non-overlapping *N* = 569 OOF WDBC predictions ({oof_i['accuracy']:.2f}% vs. {oof_b['accuracy']:.2f}%, McNemar *p* = {mc_ib['p_value']:.3f}, Table 11), +{pd_diff_blk[0]:.2f} points on subject-independent Parkinson's disease ({pd_ibip[0]:.2f}% vs. {pd_blk[0]:.2f}%, Table 10) and +{hd_diff_blk[0]:.2f} points on leakage-free Cleveland heart disease ({hd_ibip[0]:.2f}% vs. {hd_blk[0]:.2f}%, Table 10). Propositions 1 and 2 formalize this mechanism: IBIP prevents trailing-register starvation by bounding register information imbalance to at most *I*_{{1}} − *I*_{{D}}, whereas when domain order naturally populates all registers—as in WDBC and Cleveland heart disease—sequential allocation captures signal balance without absorbing ranking variance. Furthermore, under non-overlapping 5-fold OOF ({oof_i['accuracy']:.2f}% tie, *p* = {mc_is['p_value']:.3f}) and 5×2 CV testing (Alpaydın *p* = {cv5x2['alpaydin_seq']['p_value']:.3f}), IBIP and sequential allocation are closer on WDBC than overlapping hold-out splits suggested.",
+        f"Sequential allocation outperformed IBIP on WDBC across 20 seeds (97.68% vs. 96.62%, *p* = 0.013) because WDBC's column layout is already biologically balanced: features 0–9 summarize nuclear means, features 10–19 standard errors, and features 20–29 worst values of the same ten morphological traits. Assigning one descriptor family per qubit preserves within-family correlation and scale while furnishing every register with strong cellular predictors. In contrast, empirical permutation importance on correlated WDBC predictors exhibits split-to-split rank variance (OOF XGBoost Spearman ρ = {rs_sp['xgboost']['mean_spearman_rho']:.3f}, Table 12), introducing allocation noise when features are re-ordered across splits. Even so, distributing signal across qubits remains essential: packing top-ranked predictors into a single qubit (importance-blocked) leaves trailing registers under-utilized and consistently drops performance—by 2.46 percentage points in the 5-seed WDBC ablation (Table 4), 1.76 points on non-overlapping *N* = 569 OOF WDBC predictions ({oof_i['accuracy']:.2f}% vs. {oof_b['accuracy']:.2f}%, McNemar *p* = {mc_ib['p_value']:.3f}, Table 11), {pd_diff_blk[0]:.2f} points on subject-independent Parkinson's disease ({pd_ibip[0]:.2f}% vs. {pd_blk[0]:.2f}%, Table 10) and {hd_diff_blk[0]:.2f} points on leakage-free Cleveland heart disease ({hd_ibip[0]:.2f}% vs. {hd_blk[0]:.2f}%, Table 10). Propositions 1 and 2 formalize this mechanism: IBIP prevents trailing-register starvation by bounding register information imbalance to at most *I*_{{1}} − *I*_{{D}}, whereas when domain order naturally populates all registers—as in WDBC and Cleveland heart disease—sequential allocation captures signal balance without absorbing ranking variance. Furthermore, under non-overlapping 5-fold OOF ({oof_i['accuracy']:.2f}% tie, *p* = {mc_is['p_value']:.3f}) and 5×2 CV testing (Alpaydın *p* = {cv5x2['alpaydin_seq']['p_value']:.3f}), IBIP and sequential allocation are closer on WDBC than overlapping hold-out splits suggested.",
         marked=marked,
     )
     replace_paragraph_runs(
@@ -788,7 +817,7 @@ def build_manuscript(res, marked=False):
     )
     replace_paragraph_runs(
         P[120],
-        f"Within the tested single-layer two- and three-qubit circuits, multi-qubit coupling yielded no consistent gain over uncoupled local rotations under IBIP, cyclic CNOT-Ring degraded learning, and exact expectation-level parameter-shift gradients matched finite differences to {grad_ex['overall_max_error']:.2e} with consistent behavior across SuperGD, Adam and SGD. Classical models (SVM, logistic regression, XGBoost) matched or exceeded all QIVC variants in accuracy and training efficiency. For practitioners using shallow quantum-inspired or variational circuits, the practical guideline is to match natural multi-scale feature groupings when present, interleave ranked features otherwise, and avoid packing top predictors onto a single qubit. Future work should extend these controlled tests to deeper multi-layer ansätze, larger qubit counts and hardware noise models.",
+        f"Within the tested single-layer two- and three-qubit circuits, multi-qubit coupling yielded no consistent gain over uncoupled local rotations under IBIP, cyclic CNOT-Ring degraded learning, and exact expectation-level parameter-shift gradients matched finite differences to {_fmt_sci(grad_ex['overall_max_error'])} with consistent behavior across SuperGD, Adam and SGD. Classical models (SVM, logistic regression, XGBoost) matched or exceeded all QIVC variants in accuracy and training efficiency. For practitioners using shallow quantum-inspired or variational circuits, the practical guideline is to match natural multi-scale feature groupings when present, interleave ranked features otherwise, and avoid packing top predictors onto a single qubit. Future work should extend these controlled tests to deeper multi-layer ansätze, larger qubit counts and hardware noise models.",
         marked=marked,
     )
 
