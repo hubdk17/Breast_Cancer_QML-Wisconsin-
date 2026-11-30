@@ -58,7 +58,7 @@ def compute_oof_xgboost_permutation_ranking(X_train, y_train, n_splits=5, random
 
     mean_importances = np.mean(fold_importances, axis=0)
     std_importances = np.std(fold_importances, axis=0)
-    ranked_indices = np.argsort(mean_importances)[::-1]
+    ranked_indices = np.argsort(-mean_importances, kind="mergesort")
     return ranked_indices, mean_importances, std_importances
 
 def compute_xgboost_permutation_ranking(X_train, y_train, random_state=42, n_repeats=20, use_oof=True):
@@ -89,7 +89,7 @@ def compute_xgboost_permutation_ranking(X_train, y_train, random_state=42, n_rep
         n_jobs=1
     )
     
-    ranked_indices = np.argsort(perm.importances_mean)[::-1]
+    ranked_indices = np.argsort(-perm.importances_mean, kind="mergesort")
     return ranked_indices, perm.importances_mean, perm.importances_std
 
 def compute_feature_ranking(X_train, y_train, method="xgboost", random_state=42, n_repeats=20):
@@ -119,16 +119,16 @@ def compute_feature_ranking(X_train, y_train, method="xgboost", random_state=42,
         rf.fit(X_train, y_train)
         perm = permutation_importance(rf, X_train, y_train, n_repeats=n_repeats, random_state=random_state, n_jobs=1)
         scores = perm.importances_mean
-        ranked = np.argsort(scores)[::-1]
+        ranked = np.argsort(-scores, kind="mergesort")
         return ranked, scores
     elif method in ["mutual_info", "mi"]:
         scores = mutual_info_classif(X_train, y_train, random_state=random_state)
-        ranked = np.argsort(scores)[::-1]
+        ranked = np.argsort(-scores, kind="mergesort")
         return ranked, scores
     elif method in ["anova_f", "f_test", "anova"]:
         f_vals, _ = f_classif(X_train, y_train)
         f_vals = np.nan_to_num(f_vals, nan=0.0)
-        ranked = np.argsort(f_vals)[::-1]
+        ranked = np.argsort(-f_vals, kind="mergesort")
         return ranked, f_vals
     elif method in ["rfe", "recursive_feature_elimination"]:
         estimator = LogisticRegression(max_iter=1000, random_state=random_state)
@@ -136,7 +136,7 @@ def compute_feature_ranking(X_train, y_train, method="xgboost", random_state=42,
         rfe.fit(X_train, y_train)
         # rfe.ranking_: 1 is best, D is worst
         scores = -rfe.ranking_.astype(float)
-        ranked = np.argsort(scores)[::-1]
+        ranked = np.argsort(-scores, kind="mergesort")
         return ranked, scores
     else:
         raise ValueError(f"Unknown ranking method: '{method}'. Supported: 'xgboost', 'random_forest', 'mutual_info', 'anova_f', 'rfe'")
@@ -144,35 +144,40 @@ def compute_feature_ranking(X_train, y_train, method="xgboost", random_state=42,
 def evaluate_ranking_stability(rankings_list, top_k=10):
     """
     Evaluates stability of rankings across multiple random seeds/folds:
-    - Pairwise Spearman rank correlation rho
+    - Pairwise Spearman rank correlation rho (computed on inverted rank vectors rank[f])
     - Pairwise Jaccard similarity of top-k feature sets
-    - Top-k frequency distribution
+    - Top-k frequency distribution and mean rank per feature
     """
     M = len(rankings_list)
     spearman_cors = []
     jaccards = []
-    
+
+    # Convert descending feature-index permutations to 1-based rank vectors by feature index
+    rank_vectors = [np.argsort(np.asarray(r)) + 1 for r in rankings_list]
+
     for i in range(M):
         for j in range(i + 1, M):
-            rho, _ = spearmanr(rankings_list[i], rankings_list[j])
-            spearman_cors.append(rho)
-            
+            rho, _ = spearmanr(rank_vectors[i], rank_vectors[j])
+            spearman_cors.append(0.0 if np.isnan(rho) else float(rho))
+
             set_i = set(rankings_list[i][:top_k])
             set_j = set(rankings_list[j][:top_k])
             jaccard = len(set_i & set_j) / len(set_i | set_j)
             jaccards.append(jaccard)
-            
-    # Frequency counts of features appearing in top-k
+
+    # Frequency counts of features appearing in top-k and mean 1-based rank per feature
     all_top_k = [f for r in rankings_list for f in r[:top_k]]
     unique, counts = np.unique(all_top_k, return_counts=True)
-    freqs = dict(zip(unique, counts / M))
-    
+    freqs = {int(u): float(c / M) for u, c in zip(unique, counts)}
+    mean_ranks = np.mean(np.vstack(rank_vectors), axis=0)
+
     return {
         "mean_spearman_rho": float(np.mean(spearman_cors)) if spearman_cors else 1.0,
-        "std_spearman_rho": float(np.std(spearman_cors)) if spearman_cors else 0.0,
+        "std_spearman_rho": float(np.std(spearman_cors, ddof=1)) if len(spearman_cors) > 1 else 0.0,
         "mean_topk_jaccard": float(np.mean(jaccards)) if jaccards else 1.0,
-        "std_topk_jaccard": float(np.std(jaccards)) if jaccards else 0.0,
-        "topk_frequencies": freqs
+        "std_topk_jaccard": float(np.std(jaccards, ddof=1)) if len(jaccards) > 1 else 0.0,
+        "topk_frequencies": freqs,
+        "mean_ranks": {int(idx): float(mr) for idx, mr in enumerate(mean_ranks)}
     }
 
 def get_feature_allocation(n_features=30, n_qubits=3, method="ibip", ranked_indices=None, seed=42):

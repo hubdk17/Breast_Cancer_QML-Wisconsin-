@@ -45,17 +45,21 @@ for j,al in enumerate(['IBIP','Sequential']):
     ax.bar(x+(j-0.5)*w,mu,w,yerr=e,capsize=3,color=C[al],edgecolor='#333',lw=0.6,label=al)
 ax.set_xticks(x); ax.set_xticklabels(labs,fontsize=8.5); ax.set_ylim(70,100.5); ax.set_ylabel('Test accuracy (%)'); ax.legend(frameon=False,ncol=2,loc='upper center',bbox_to_anchor=(0.5,1.13),fontsize=8.5)
 plt.tight_layout(); plt.savefig(OUT+'fig4_three_qubit_topologies.png',dpi=300); plt.close()
-# Fig 5 external datasets
+# Fig 5 external datasets (leakage-free: PD 5-fold StratifiedGroupKFold, Heart 5-seed in-train imputation)
 d=pd.read_csv(T('multi_dataset_per_seed.csv'))
-fig,axs=plt.subplots(1,2,figsize=(6.6,2.9),sharey=False)
-for ax,(ds,title) in zip(axs,[("Parkinson's Disease","Parkinson's disease (195 x 22)"),("Heart Disease","Cleveland heart disease (303 x 13)")]):
+fig,axs=plt.subplots(1,2,figsize=(6.6,3.05),sharey=False)
+for ax,(ds,title,ylim_lo,ylim_hi) in zip(axs,[
+    ("Parkinson's Disease","Parkinson's disease (5-fold subject-indep.)",40,102),
+    ("Heart Disease","Cleveland heart disease (303 x 13)",60,96)
+]):
     for i,(k,lab) in enumerate(m.items()):
         v=d[(d.Dataset==ds)&(d.Strategy==k)].Accuracy.values
         ax.bar(i,v.mean(),yerr=ci(v),color=C[lab],edgecolor='#333',lw=0.6,capsize=3,width=0.62)
-        ax.text(i,61.2,f"{v.mean():.1f}",ha='center',fontsize=8,color='white' if lab in ('IBIP','Sequential') else 'black')
+        ax.text(i,ylim_lo+1.5,f"{v.mean():.1f}",ha='center',fontsize=8,color='white' if lab in ('IBIP','Sequential') else 'black',fontweight='bold')
     sv=d[(d.Dataset==ds)&(d.Strategy=='SVM_RBF')].Accuracy.mean()
-    ax.axhline(sv,ls='--',lw=0.8,color='#555'); ax.text(-0.45,sv+0.6,f'RBF-SVM {sv:.1f}',ha='left',fontsize=7.5,color='#444')
-    ax.set_xticks(range(4)); ax.set_xticklabels(['Seq.','Random','Imp.-\nBlocked','IBIP'],fontsize=8); ax.set_ylim(60,95); ax.set_title(title,fontsize=9)
+    ax.axhline(sv,ls='--',lw=0.9,color='#444')
+    ax.text(3.42,sv+1.2,f'RBF-SVM {sv:.1f}',ha='right',fontsize=7.5,color='#222',bbox=dict(fc='white',ec='none',alpha=0.85,pad=0.8),zorder=5)
+    ax.set_xticks(range(4)); ax.set_xticklabels(['Seq.','Random','Imp.-\nBlocked','IBIP'],fontsize=8); ax.set_ylim(ylim_lo,ylim_hi); ax.set_title(title,fontsize=8.8)
 axs[0].set_ylabel('Test accuracy (%)')
 plt.tight_layout(); plt.savefig(OUT+'fig5_external_datasets.png',dpi=300); plt.close()
 print('done')

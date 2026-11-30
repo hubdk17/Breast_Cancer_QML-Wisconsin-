@@ -1,7 +1,15 @@
 """
-Experiments for Reviewer Comment 10 & Comment 5:
-Measures computational efficiency, parameter counts, runtime, and inference latency
-across Quantum-Inspired Variational Classifiers and Classical Baselines (SVM, XGBoost, MLP, Ridge).
+Experiments for Reviewer Comments 5 & 10:
+Measures computational complexity, parameter/stored-scalar counts, single-thread training runtime,
+and per-sample inference latency across ALL evaluated models on WDBC (split seed 42):
+  - QIVC 2-Qubit (CNOT)
+  - QIVC 3-Qubit (CNOT-Star)
+  - Logistic Regression (C=1.0)
+  - Ridge Classifier (alpha=1.0)
+  - SVM (Linear, C=1.0)
+  - SVM (RBF, C=1.0)
+  - Random Forest (100 trees, max_depth=5)
+  - XGBoost (100 trees, max_depth=3, lr=0.1)
 """
 
 import os
@@ -15,8 +23,8 @@ import numpy as np
 import pandas as pd
 from sklearn.svm import SVC
 import xgboost as xgb
-from sklearn.linear_model import RidgeClassifier
-from sklearn.neural_network import MLPClassifier
+from sklearn.linear_model import RidgeClassifier, LogisticRegression
+from sklearn.ensemble import RandomForestClassifier
 
 from src.dataset import load_biomedical_dataset, get_train_test_data
 from src.ranking import get_feature_allocation
@@ -25,164 +33,193 @@ from src.models import QuantumInspiredClassifier
 RESULTS_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "results", "complexity")
 os.makedirs(RESULTS_DIR, exist_ok=True)
 
+
+def _measure_inference_latency(fn, X_test, n_repeats=10):
+    latencies = []
+    n_test = len(X_test)
+    # Warm-up
+    _ = fn(X_test[0:1])
+    for _ in range(n_repeats):
+        for i in range(min(100, n_test)):
+            t0 = time.perf_counter()
+            _ = fn(X_test[i:i + 1])
+            latencies.append((time.perf_counter() - t0) * 1e6)
+    return float(np.mean(latencies)), float(np.std(latencies, ddof=1))
+
+
 def benchmark_models():
-    print("=" * 80)
-    print("MEASURING COMPUTATIONAL COMPLEXITY, LATENCY, AND PARAMETER EFFICIENCY")
-    print("=" * 80)
-    
+    print("=" * 85, flush=True)
+    print("MEASURING COMPUTATIONAL COMPLEXITY, PARAMETER COUNTS & INFERENCE LATENCY (WDBC Seed 42)", flush=True)
+    print("=" * 85, flush=True)
+
     X, y, _ = load_biomedical_dataset("wdbc")
     X_train, X_test, y_train, y_test, _ = get_train_test_data(X, y, test_size=0.2, random_state=42)
-    n_train = len(X_train)
-    n_test = len(X_test)
     n_features = X_train.shape[1]
-    
+
     models_dict = {}
-    
-    # 1. QIVC (CNOT-Star, Sequential)
-    q_seq = get_feature_allocation(30, 3, "sequential")
-    clf_qivc = QuantumInspiredClassifier(n_qubits=3, topology="cnot_star", feature_indices=q_seq, lr=0.01, lam=0.5, seed=42)
-    
+
+    # 1. QIVC 2-Qubit (CNOT, 15-15 allocation)
+    q2 = get_feature_allocation(30, 2, "sequential")
+    clf_q2 = QuantumInspiredClassifier(
+        n_qubits=2, topology="cnot01", feature_indices=q2, lr=0.01, lam=0.5, grad_mode="exact", seed=42
+    )
     t0 = time.perf_counter()
-    clf_qivc.fit(X_train, y_train, epochs=50)
-    t_train_qivc = time.perf_counter() - t0
-    
-    # Inference latency benchmark (1000 single-sample evaluations)
-    latencies_qivc = []
-    for _ in range(10):
-        for i in range(min(100, n_test)):
-            t_start = time.perf_counter()
-            _ = clf_qivc.predict_proba(X_test[i:i+1])
-            latencies_qivc.append((time.perf_counter() - t_start) * 1e6) # microseconds
-            
-    # QIVC parameters: 30 (W) + 3 (enc) + 3 (var) + 3 (beta) + 1 (bias) = 40
-    n_params_qivc = sum(len(w) for w in clf_qivc.W) + len(clf_qivc.enc) + len(clf_qivc.var) + len(clf_qivc.beta) + 1
-    
-    models_dict["QIVC (Proposed)"] = {
+    clf_q2.fit(X_train, y_train, epochs=50)
+    t_q2 = time.perf_counter() - t0
+    lat_q2_m, lat_q2_s = _measure_inference_latency(clf_q2.predict_proba, X_test)
+    p_q2 = sum(len(w) for w in clf_q2.W) + len(clf_q2.enc) + len(clf_q2.var) + len(clf_q2.beta) + 1
+    models_dict["QIVC 2-Qubit (CNOT)"] = {
+        "architecture_type": "Quantum-Inspired VQC (2-Qubit)",
+        "trainable_parameters": int(p_q2),
+        "training_time_sec": round(t_q2, 3),
+        "train_time_per_epoch_ms": round((t_q2 / 50.0) * 1000, 2),
+        "inference_latency_mean_us": round(lat_q2_m, 2),
+        "inference_latency_std_us": round(lat_q2_s, 2),
+        "asymptotic_time_complexity": "O(E * N * (D + n * 2^n))",
+        "asymptotic_inference_complexity": "O(D + n * 2^n)"
+    }
+
+    # 2. QIVC 3-Qubit (CNOT-Star, 10-10-10 allocation)
+    q3 = get_feature_allocation(30, 3, "sequential")
+    clf_q3 = QuantumInspiredClassifier(
+        n_qubits=3, topology="cnot_star", feature_indices=q3, lr=0.01, lam=0.5, grad_mode="exact", seed=42
+    )
+    t0 = time.perf_counter()
+    clf_q3.fit(X_train, y_train, epochs=50)
+    t_q3 = time.perf_counter() - t0
+    lat_q3_m, lat_q3_s = _measure_inference_latency(clf_q3.predict_proba, X_test)
+    p_q3 = sum(len(w) for w in clf_q3.W) + len(clf_q3.enc) + len(clf_q3.var) + len(clf_q3.beta) + 1
+    models_dict["QIVC 3-Qubit (CNOT-Star)"] = {
         "architecture_type": "Quantum-Inspired VQC (3-Qubit)",
-        "trainable_parameters": n_params_qivc,
-        "training_time_sec": round(t_train_qivc, 3),
-        "train_time_per_epoch_ms": round((t_train_qivc / 50.0) * 1000, 2),
-        "inference_latency_mean_us": round(float(np.mean(latencies_qivc)), 2),
-        "inference_latency_std_us": round(float(np.std(latencies_qivc)), 2),
-        "asymptotic_time_complexity": "O(E * N * (D + 2^n))",
-        "asymptotic_inference_complexity": "O(D + 2^n)"
+        "trainable_parameters": int(p_q3),
+        "training_time_sec": round(t_q3, 3),
+        "train_time_per_epoch_ms": round((t_q3 / 50.0) * 1000, 2),
+        "inference_latency_mean_us": round(lat_q3_m, 2),
+        "inference_latency_std_us": round(lat_q3_s, 2),
+        "asymptotic_time_complexity": "O(E * N * (D + n * 2^n))",
+        "asymptotic_inference_complexity": "O(D + n * 2^n)"
     }
-    
-    # 2. Support Vector Machine (RBF)
-    clf_svm = SVC(kernel="rbf", C=1.0, probability=True, random_state=42)
+
+    # 3. Logistic Regression (C=1.0)
+    clf_lr = LogisticRegression(C=1.0, max_iter=1000, random_state=42)
     t0 = time.perf_counter()
-    clf_svm.fit(X_train, y_train)
-    t_train_svm = time.perf_counter() - t0
-    
-    latencies_svm = []
-    for _ in range(10):
-        for i in range(min(100, n_test)):
-            t_start = time.perf_counter()
-            _ = clf_svm.predict_proba(X_test[i:i+1])
-            latencies_svm.append((time.perf_counter() - t_start) * 1e6)
-            
-    # SVM parameter count: number of support vectors * features + dual coefficients + intercept
-    n_sv = len(clf_svm.support_vectors_)
-    n_params_svm = n_sv * n_features + n_sv + 1
-    
-    models_dict["SVM (RBF)"] = {
-        "architecture_type": "Classical Kernel Machine",
-        "trainable_parameters": n_params_svm,
-        "training_time_sec": round(t_train_svm, 3),
-        "train_time_per_epoch_ms": round(t_train_svm * 1000, 2), # analytic/convex
-        "inference_latency_mean_us": round(float(np.mean(latencies_svm)), 2),
-        "inference_latency_std_us": round(float(np.std(latencies_svm)), 2),
-        "asymptotic_time_complexity": "O(N^2 * D + N^3)",
-        "asymptotic_inference_complexity": "O(N_sv * D)"
+    clf_lr.fit(X_train, y_train)
+    t_lr = time.perf_counter() - t0
+    lat_lr_m, lat_lr_s = _measure_inference_latency(clf_lr.predict_proba, X_test)
+    models_dict["Logistic Regression"] = {
+        "architecture_type": "Linear Probabilistic Classifier",
+        "trainable_parameters": int(n_features + 1),
+        "training_time_sec": round(t_lr, 4),
+        "train_time_per_epoch_ms": round((t_lr / max(int(clf_lr.n_iter_[0]), 1)) * 1000, 3),
+        "inference_latency_mean_us": round(lat_lr_m, 2),
+        "inference_latency_std_us": round(lat_lr_s, 2),
+        "asymptotic_time_complexity": "O(I * N * D)",
+        "asymptotic_inference_complexity": "O(D)"
     }
-    
-    # 3. XGBoost
-    clf_xgb = xgb.XGBClassifier(n_estimators=100, max_depth=3, learning_rate=0.05, random_state=42, n_jobs=1)
-    t0 = time.perf_counter()
-    clf_xgb.fit(X_train, y_train)
-    t_train_xgb = time.perf_counter() - t0
-    
-    latencies_xgb = []
-    for _ in range(10):
-        for i in range(min(100, n_test)):
-            t_start = time.perf_counter()
-            _ = clf_xgb.predict_proba(X_test[i:i+1])
-            latencies_xgb.append((time.perf_counter() - t_start) * 1e6)
-            
-    # XGBoost params: 100 trees * (2^3 leaves + 7 internal split conditions) = 1500 params
-    n_params_xgb = 100 * (2**3 + (2**3 - 1))
-    
-    models_dict["XGBoost"] = {
-        "architecture_type": "Gradient Boosted Decision Trees",
-        "trainable_parameters": n_params_xgb,
-        "training_time_sec": round(t_train_xgb, 3),
-        "train_time_per_epoch_ms": round((t_train_xgb / 100.0) * 1000, 2),
-        "inference_latency_mean_us": round(float(np.mean(latencies_xgb)), 2),
-        "inference_latency_std_us": round(float(np.std(latencies_xgb)), 2),
-        "asymptotic_time_complexity": "O(T * d_max * N * D * log(N))",
-        "asymptotic_inference_complexity": "O(T * d_max)"
-    }
-    
-    # 4. Classical MLP (30 -> 16 -> 8 -> 1)
-    clf_mlp = MLPClassifier(hidden_layer_sizes=(16, 8), max_iter=200, random_state=42)
-    t0 = time.perf_counter()
-    clf_mlp.fit(X_train, y_train)
-    t_train_mlp = time.perf_counter() - t0
-    
-    latencies_mlp = []
-    for _ in range(10):
-        for i in range(min(100, n_test)):
-            t_start = time.perf_counter()
-            _ = clf_mlp.predict_proba(X_test[i:i+1])
-            latencies_mlp.append((time.perf_counter() - t_start) * 1e6)
-            
-    n_params_mlp = (30 * 16 + 16) + (16 * 8 + 8) + (8 * 1 + 1)
-    
-    models_dict["Classical MLP"] = {
-        "architecture_type": "Multi-Layer Perceptron",
-        "trainable_parameters": n_params_mlp,
-        "training_time_sec": round(t_train_mlp, 3),
-        "train_time_per_epoch_ms": round((t_train_mlp / clf_mlp.n_iter_) * 1000, 2),
-        "inference_latency_mean_us": round(float(np.mean(latencies_mlp)), 2),
-        "inference_latency_std_us": round(float(np.std(latencies_mlp)), 2),
-        "asymptotic_time_complexity": "O(E * N * sum(h_i * h_{i+1}))",
-        "asymptotic_inference_complexity": "O(sum(h_i * h_{i+1}))"
-    }
-    
-    # 5. Ridge Classifier
-    clf_ridge = RidgeClassifier(random_state=42)
+
+    # 4. Ridge Classifier (alpha=1.0)
+    clf_ridge = RidgeClassifier(alpha=1.0, random_state=42)
     t0 = time.perf_counter()
     clf_ridge.fit(X_train, y_train)
-    t_train_ridge = time.perf_counter() - t0
-    
-    latencies_ridge = []
-    for _ in range(10):
-        for i in range(min(100, n_test)):
-            t_start = time.perf_counter()
-            _ = clf_ridge.decision_function(X_test[i:i+1])
-            latencies_ridge.append((time.perf_counter() - t_start) * 1e6)
-            
-    n_params_ridge = 30 + 1
+    t_ridge = time.perf_counter() - t0
+    lat_ri_m, lat_ri_s = _measure_inference_latency(clf_ridge.decision_function, X_test)
     models_dict["Ridge Classifier"] = {
         "architecture_type": "Linear Regularized Classifier",
-        "trainable_parameters": n_params_ridge,
-        "training_time_sec": round(t_train_ridge, 4),
-        "train_time_per_epoch_ms": round(t_train_ridge * 1000, 2),
-        "inference_latency_mean_us": round(float(np.mean(latencies_ridge)), 2),
-        "inference_latency_std_us": round(float(np.std(latencies_ridge)), 2),
+        "trainable_parameters": int(n_features + 1),
+        "training_time_sec": round(t_ridge, 4),
+        "train_time_per_epoch_ms": round(t_ridge * 1000, 3),
+        "inference_latency_mean_us": round(lat_ri_m, 2),
+        "inference_latency_std_us": round(lat_ri_s, 2),
         "asymptotic_time_complexity": "O(N * D^2 + D^3)",
         "asymptotic_inference_complexity": "O(D)"
     }
-    
+
+    # 5. SVM (Linear, C=1.0) - primal inference uses D+1 weights; dual representation stores N_sv vectors
+    clf_svml = SVC(kernel="linear", C=1.0, probability=True, random_state=42)
+    t0 = time.perf_counter()
+    clf_svml.fit(X_train, y_train)
+    t_svml = time.perf_counter() - t0
+    lat_sl_m, lat_sl_s = _measure_inference_latency(clf_svml.predict_proba, X_test)
+    models_dict["SVM (Linear)"] = {
+        "architecture_type": "Linear Margin Classifier",
+        "trainable_parameters": int(n_features + 1),
+        "training_time_sec": round(t_svml, 4),
+        "train_time_per_epoch_ms": round(t_svml * 1000, 2),
+        "inference_latency_mean_us": round(lat_sl_m, 2),
+        "inference_latency_std_us": round(lat_sl_s, 2),
+        "asymptotic_time_complexity": "O(N^2 * D + N^3)",
+        "asymptotic_inference_complexity": "O(D)"
+    }
+
+    # 6. SVM (RBF, C=1.0)
+    clf_svm = SVC(kernel="rbf", C=1.0, probability=True, random_state=42)
+    t0 = time.perf_counter()
+    clf_svm.fit(X_train, y_train)
+    t_svm = time.perf_counter() - t0
+    lat_svm_m, lat_svm_s = _measure_inference_latency(clf_svm.predict_proba, X_test)
+    n_sv = len(clf_svm.support_vectors_)
+    n_params_svm = int(n_sv * n_features + n_sv + 1)
+    models_dict["SVM (RBF)"] = {
+        "architecture_type": "Kernel Margin Classifier",
+        "trainable_parameters": n_params_svm,
+        "n_support_vectors": int(n_sv),
+        "training_time_sec": round(t_svm, 4),
+        "train_time_per_epoch_ms": round(t_svm * 1000, 2),
+        "inference_latency_mean_us": round(lat_svm_m, 2),
+        "inference_latency_std_us": round(lat_svm_s, 2),
+        "asymptotic_time_complexity": "O(N^2 * D + N^3)",
+        "asymptotic_inference_complexity": "O(N_sv * D)"
+    }
+
+    # 7. Random Forest (100 trees, max_depth=5, single-threaded for fair runtime)
+    clf_rf = RandomForestClassifier(n_estimators=100, max_depth=5, random_state=42, n_jobs=1)
+    t0 = time.perf_counter()
+    clf_rf.fit(X_train, y_train)
+    t_rf = time.perf_counter() - t0
+    lat_rf_m, lat_rf_s = _measure_inference_latency(clf_rf.predict_proba, X_test)
+    n_nodes_rf = int(sum(est.tree_.node_count for est in clf_rf.estimators_))
+    models_dict["Random Forest"] = {
+        "architecture_type": "Bagged Decision Trees",
+        "trainable_parameters": n_nodes_rf,
+        "training_time_sec": round(t_rf, 4),
+        "train_time_per_epoch_ms": round((t_rf / 100.0) * 1000, 2),
+        "inference_latency_mean_us": round(lat_rf_m, 2),
+        "inference_latency_std_us": round(lat_rf_s, 2),
+        "asymptotic_time_complexity": "O(T * N * d_max * D * log N)",
+        "asymptotic_inference_complexity": "O(T * d_max)"
+    }
+
+    # 8. XGBoost (100 trees, max_depth=3, lr=0.1, single-threaded)
+    clf_xgb = xgb.XGBClassifier(
+        n_estimators=100, max_depth=3, learning_rate=0.1,
+        subsample=0.8, colsample_bytree=0.8, eval_metric="logloss",
+        random_state=42, n_jobs=1
+    )
+    t0 = time.perf_counter()
+    clf_xgb.fit(X_train, y_train)
+    t_xgb = time.perf_counter() - t0
+    lat_xgb_m, lat_xgb_s = _measure_inference_latency(clf_xgb.predict_proba, X_test)
+    n_nodes_xgb = int(len(clf_xgb.get_booster().trees_to_dataframe()))
+    models_dict["XGBoost"] = {
+        "architecture_type": "Gradient Boosted Trees",
+        "trainable_parameters": n_nodes_xgb,
+        "training_time_sec": round(t_xgb, 4),
+        "train_time_per_epoch_ms": round((t_xgb / 100.0) * 1000, 2),
+        "inference_latency_mean_us": round(lat_xgb_m, 2),
+        "inference_latency_std_us": round(lat_xgb_s, 2),
+        "asymptotic_time_complexity": "O(T * N * d_max * D)",
+        "asymptotic_inference_complexity": "O(T * d_max)"
+    }
+
     df_metrics = pd.DataFrame.from_dict(models_dict, orient="index")
-    print("\n--- Summary Table: Computational Complexity and Hardware Footprint ---")
-    print(df_metrics[["architecture_type", "trainable_parameters", "training_time_sec", "inference_latency_mean_us", "asymptotic_inference_complexity"]])
-    
+    print("\n--- Computational Complexity Summary ---", flush=True)
+    print(df_metrics[["architecture_type", "trainable_parameters", "training_time_sec", "inference_latency_mean_us", "asymptotic_inference_complexity"]].to_string(), flush=True)
+
     df_metrics.to_csv(os.path.join(RESULTS_DIR, "computational_complexity_summary.csv"))
     with open(os.path.join(RESULTS_DIR, "computational_complexity_summary.json"), "w") as f:
         json.dump(models_dict, f, indent=2)
-        
     return models_dict
+
 
 if __name__ == "__main__":
     benchmark_models()

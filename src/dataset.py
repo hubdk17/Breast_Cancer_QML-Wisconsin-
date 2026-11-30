@@ -15,7 +15,9 @@ import pandas as pd
 from sklearn.datasets import load_breast_cancer
 from sklearn.preprocessing import StandardScaler
 from sklearn.impute import SimpleImputer
-from sklearn.model_selection import train_test_split, StratifiedKFold, GroupKFold, GroupShuffleSplit
+from sklearn.model_selection import (
+    train_test_split, StratifiedKFold, GroupKFold, GroupShuffleSplit, StratifiedGroupKFold
+)
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data")
 
@@ -89,11 +91,15 @@ def get_train_test_data(X, y, groups=None, test_size=0.2, random_state=42):
 
 def get_kfold_splits(X, y, groups=None, n_splits=5, random_state=42):
     """
-    Returns K-fold splits. If groups are provided, performs GroupKFold to strictly
-    prevent intra-subject data leakage across folds.
+    Returns K-fold splits. If groups are provided, performs StratifiedGroupKFold to strictly
+    prevent intra-subject data leakage across folds while preserving class stratification.
     """
     if groups is not None:
-        gkf = GroupKFold(n_splits=n_splits)
-        return list(gkf.split(X, y, groups=groups))
+        try:
+            sgkf = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=random_state)
+            return list(sgkf.split(X, y, groups=groups))
+        except TypeError:
+            sgkf = StratifiedGroupKFold(n_splits=n_splits)
+            return list(sgkf.split(X, y, groups=groups))
     skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=random_state)
     return list(skf.split(X, y))

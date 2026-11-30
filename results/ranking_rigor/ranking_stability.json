@@ -1,437 +1,1264 @@
 {
-  "xgboost": {
-    "mean_spearman_rho": 0.12547769126189592,
-    "std_spearman_rho": 0.18838834665796247,
-    "top5_jaccard_mean": 0.6052910052910051,
-    "top5_jaccard_std": 0.19037622303222732,
-    "top10_jaccard_mean": 0.42302153184506125,
-    "top10_jaccard_std": 0.15521665248912406,
-    "top10_feature_frequencies": [
-      {
-        "feature_index": 1,
-        "feature_name": "mean texture",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 21,
-        "feature_name": "worst texture",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 27,
-        "feature_name": "worst concave points",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 22,
-        "feature_name": "worst perimeter",
-        "frequency": 0.8
-      },
-      {
-        "feature_index": 23,
-        "feature_name": "worst area",
-        "frequency": 0.8
-      },
-      {
-        "feature_index": 20,
-        "feature_name": "worst radius",
-        "frequency": 0.7
-      },
-      {
-        "feature_index": 24,
-        "feature_name": "worst smoothness",
-        "frequency": 0.6
-      },
-      {
-        "feature_index": 3,
-        "feature_name": "mean area",
-        "frequency": 0.4
-      },
-      {
-        "feature_index": 6,
-        "feature_name": "mean concavity",
-        "frequency": 0.4
-      },
-      {
-        "feature_index": 28,
-        "feature_name": "worst symmetry",
-        "frequency": 0.4
-      },
-      {
-        "feature_index": 4,
-        "feature_name": "mean smoothness",
-        "frequency": 0.3
-      },
-      {
-        "feature_index": 13,
-        "feature_name": "area error",
-        "frequency": 0.3
-      },
-      {
-        "feature_index": 26,
-        "feature_name": "worst concavity",
-        "frequency": 0.3
-      },
-      {
-        "feature_index": 2,
-        "feature_name": "mean perimeter",
-        "frequency": 0.2
-      },
-      {
-        "feature_index": 5,
-        "feature_name": "mean compactness",
-        "frequency": 0.2
-      },
-      {
-        "feature_index": 11,
-        "feature_name": "texture error",
-        "frequency": 0.2
-      },
-      {
-        "feature_index": 14,
-        "feature_name": "smoothness error",
-        "frequency": 0.2
-      },
-      {
-        "feature_index": 19,
-        "feature_name": "fractal dimension error",
-        "frequency": 0.2
-      },
-      {
-        "feature_index": 25,
-        "feature_name": "worst compactness",
-        "frequency": 0.2
-      },
-      {
-        "feature_index": 0,
-        "feature_name": "mean radius",
-        "frequency": 0.1
-      },
-      {
-        "feature_index": 7,
-        "feature_name": "mean concave points",
-        "frequency": 0.1
-      },
-      {
-        "feature_index": 8,
-        "feature_name": "mean symmetry",
-        "frequency": 0.1
-      },
-      {
-        "feature_index": 9,
-        "feature_name": "mean fractal dimension",
-        "frequency": 0.1
-      },
-      {
-        "feature_index": 15,
-        "feature_name": "compactness error",
-        "frequency": 0.1
-      },
-      {
-        "feature_index": 16,
-        "feature_name": "concavity error",
-        "frequency": 0.1
-      },
-      {
-        "feature_index": 17,
-        "feature_name": "concave points error",
-        "frequency": 0.1
-      },
-      {
-        "feature_index": 29,
-        "feature_name": "worst fractal dimension",
-        "frequency": 0.1
-      }
-    ]
+  "determinism_check": {
+    "identical_order": true,
+    "max_score_diff": 0.0
   },
-  "random_forest": {
-    "mean_spearman_rho": 0.4795896675318255,
-    "std_spearman_rho": 0.21415195652325633,
-    "top5_jaccard_mean": 0.4523809523809524,
-    "top5_jaccard_std": 0.1470932777210368,
-    "top10_jaccard_mean": 0.5166648166648168,
-    "top10_jaccard_std": 0.14609783660434325,
-    "top10_feature_frequencies": [
-      {
-        "feature_index": 7,
-        "feature_name": "mean concave points",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 21,
-        "feature_name": "worst texture",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 22,
-        "feature_name": "worst perimeter",
-        "frequency": 0.9
-      },
-      {
-        "feature_index": 26,
-        "feature_name": "worst concavity",
-        "frequency": 0.9
-      },
-      {
-        "feature_index": 27,
-        "feature_name": "worst concave points",
-        "frequency": 0.9
-      },
-      {
-        "feature_index": 24,
-        "feature_name": "worst smoothness",
-        "frequency": 0.8
-      },
-      {
-        "feature_index": 25,
-        "feature_name": "worst compactness",
-        "frequency": 0.7
-      },
-      {
-        "feature_index": 23,
-        "feature_name": "worst area",
-        "frequency": 0.6
-      },
-      {
-        "feature_index": 19,
-        "feature_name": "fractal dimension error",
-        "frequency": 0.5
-      },
-      {
-        "feature_index": 20,
-        "feature_name": "worst radius",
-        "frequency": 0.5
-      },
-      {
-        "feature_index": 1,
-        "feature_name": "mean texture",
-        "frequency": 0.4
-      },
-      {
-        "feature_index": 6,
-        "feature_name": "mean concavity",
-        "frequency": 0.4
-      },
-      {
-        "feature_index": 28,
-        "feature_name": "worst symmetry",
-        "frequency": 0.3
-      },
-      {
-        "feature_index": 10,
-        "feature_name": "radius error",
-        "frequency": 0.2
-      },
-      {
-        "feature_index": 13,
-        "feature_name": "area error",
-        "frequency": 0.2
-      },
-      {
-        "feature_index": 17,
-        "feature_name": "concave points error",
-        "frequency": 0.2
-      },
-      {
-        "feature_index": 18,
-        "feature_name": "symmetry error",
-        "frequency": 0.2
-      },
-      {
-        "feature_index": 11,
-        "feature_name": "texture error",
-        "frequency": 0.1
-      },
-      {
-        "feature_index": 12,
-        "feature_name": "perimeter error",
-        "frequency": 0.1
-      },
-      {
-        "feature_index": 29,
-        "feature_name": "worst fractal dimension",
-        "frequency": 0.1
-      }
-    ]
+  "fixed_split_seed_stability": {
+    "xgboost": {
+      "n_runs": 10,
+      "mean_spearman_rho": 0.3485106908911136,
+      "std_spearman_rho": 0.20822689301380615,
+      "top5_jaccard_mean": 0.5417989417989417,
+      "top5_jaccard_std": 0.13707222541153688,
+      "top10_jaccard_mean": 0.4428197075255898,
+      "top10_jaccard_std": 0.13402927263922668,
+      "top10_feature_frequencies": [
+        {
+          "feature_index": 27,
+          "feature_name": "worst concave points",
+          "frequency": 1.0,
+          "mean_rank": 1.3
+        },
+        {
+          "feature_index": 21,
+          "feature_name": "worst texture",
+          "frequency": 1.0,
+          "mean_rank": 1.7
+        },
+        {
+          "feature_index": 1,
+          "feature_name": "mean texture",
+          "frequency": 1.0,
+          "mean_rank": 3.3
+        },
+        {
+          "feature_index": 22,
+          "feature_name": "worst perimeter",
+          "frequency": 0.8,
+          "mean_rank": 9.3
+        },
+        {
+          "feature_index": 23,
+          "feature_name": "worst area",
+          "frequency": 0.8,
+          "mean_rank": 9.5
+        },
+        {
+          "feature_index": 28,
+          "feature_name": "worst symmetry",
+          "frequency": 0.7,
+          "mean_rank": 10.6
+        },
+        {
+          "feature_index": 24,
+          "feature_name": "worst smoothness",
+          "frequency": 0.7,
+          "mean_rank": 12.3
+        },
+        {
+          "feature_index": 3,
+          "feature_name": "mean area",
+          "frequency": 0.5,
+          "mean_rank": 15.3
+        },
+        {
+          "feature_index": 20,
+          "feature_name": "worst radius",
+          "frequency": 0.5,
+          "mean_rank": 15.5
+        },
+        {
+          "feature_index": 6,
+          "feature_name": "mean concavity",
+          "frequency": 0.4,
+          "mean_rank": 17.8
+        },
+        {
+          "feature_index": 13,
+          "feature_name": "area error",
+          "frequency": 0.3,
+          "mean_rank": 15.8
+        },
+        {
+          "feature_index": 26,
+          "feature_name": "worst concavity",
+          "frequency": 0.3,
+          "mean_rank": 18.8
+        },
+        {
+          "feature_index": 9,
+          "feature_name": "mean fractal dimension",
+          "frequency": 0.2,
+          "mean_rank": 14.6
+        },
+        {
+          "feature_index": 25,
+          "feature_name": "worst compactness",
+          "frequency": 0.2,
+          "mean_rank": 15.2
+        },
+        {
+          "feature_index": 2,
+          "feature_name": "mean perimeter",
+          "frequency": 0.2,
+          "mean_rank": 15.4
+        },
+        {
+          "feature_index": 4,
+          "feature_name": "mean smoothness",
+          "frequency": 0.2,
+          "mean_rank": 18.0
+        },
+        {
+          "feature_index": 10,
+          "feature_name": "radius error",
+          "frequency": 0.2,
+          "mean_rank": 20.1
+        },
+        {
+          "feature_index": 0,
+          "feature_name": "mean radius",
+          "frequency": 0.2,
+          "mean_rank": 20.4
+        },
+        {
+          "feature_index": 5,
+          "feature_name": "mean compactness",
+          "frequency": 0.1,
+          "mean_rank": 15.2
+        },
+        {
+          "feature_index": 18,
+          "feature_name": "symmetry error",
+          "frequency": 0.1,
+          "mean_rank": 17.5
+        },
+        {
+          "feature_index": 14,
+          "feature_name": "smoothness error",
+          "frequency": 0.1,
+          "mean_rank": 17.9
+        },
+        {
+          "feature_index": 15,
+          "feature_name": "compactness error",
+          "frequency": 0.1,
+          "mean_rank": 18.1
+        },
+        {
+          "feature_index": 11,
+          "feature_name": "texture error",
+          "frequency": 0.1,
+          "mean_rank": 18.5
+        },
+        {
+          "feature_index": 29,
+          "feature_name": "worst fractal dimension",
+          "frequency": 0.1,
+          "mean_rank": 20.1
+        },
+        {
+          "feature_index": 12,
+          "feature_name": "perimeter error",
+          "frequency": 0.1,
+          "mean_rank": 21.8
+        },
+        {
+          "feature_index": 7,
+          "feature_name": "mean concave points",
+          "frequency": 0.1,
+          "mean_rank": 22.0
+        }
+      ]
+    },
+    "xgboost_in_sample": {
+      "n_runs": 10,
+      "mean_spearman_rho": 0.6268940798417995,
+      "std_spearman_rho": 0.12137104662215206,
+      "top5_jaccard_mean": 0.6825396825396826,
+      "top5_jaccard_std": 0.13237129741489748,
+      "top10_jaccard_mean": 0.6451992451992451,
+      "top10_jaccard_std": 0.1197931929362743,
+      "top10_feature_frequencies": [
+        {
+          "feature_index": 27,
+          "feature_name": "worst concave points",
+          "frequency": 1.0,
+          "mean_rank": 1.2
+        },
+        {
+          "feature_index": 21,
+          "feature_name": "worst texture",
+          "frequency": 1.0,
+          "mean_rank": 1.8
+        },
+        {
+          "feature_index": 22,
+          "feature_name": "worst perimeter",
+          "frequency": 1.0,
+          "mean_rank": 3.6
+        },
+        {
+          "feature_index": 1,
+          "feature_name": "mean texture",
+          "frequency": 1.0,
+          "mean_rank": 3.9
+        },
+        {
+          "feature_index": 7,
+          "feature_name": "mean concave points",
+          "frequency": 1.0,
+          "mean_rank": 5.7
+        },
+        {
+          "feature_index": 23,
+          "feature_name": "worst area",
+          "frequency": 0.9,
+          "mean_rank": 7.3
+        },
+        {
+          "feature_index": 26,
+          "feature_name": "worst concavity",
+          "frequency": 0.8,
+          "mean_rank": 12.0
+        },
+        {
+          "feature_index": 13,
+          "feature_name": "area error",
+          "frequency": 0.7,
+          "mean_rank": 10.0
+        },
+        {
+          "feature_index": 3,
+          "feature_name": "mean area",
+          "frequency": 0.7,
+          "mean_rank": 11.5
+        },
+        {
+          "feature_index": 4,
+          "feature_name": "mean smoothness",
+          "frequency": 0.5,
+          "mean_rank": 13.2
+        },
+        {
+          "feature_index": 10,
+          "feature_name": "radius error",
+          "frequency": 0.3,
+          "mean_rank": 19.4
+        },
+        {
+          "feature_index": 28,
+          "feature_name": "worst symmetry",
+          "frequency": 0.3,
+          "mean_rank": 20.9
+        },
+        {
+          "feature_index": 15,
+          "feature_name": "compactness error",
+          "frequency": 0.2,
+          "mean_rank": 17.5
+        },
+        {
+          "feature_index": 24,
+          "feature_name": "worst smoothness",
+          "frequency": 0.2,
+          "mean_rank": 18.1
+        },
+        {
+          "feature_index": 20,
+          "feature_name": "worst radius",
+          "frequency": 0.2,
+          "mean_rank": 19.6
+        },
+        {
+          "feature_index": 2,
+          "feature_name": "mean perimeter",
+          "frequency": 0.1,
+          "mean_rank": 15.3
+        },
+        {
+          "feature_index": 12,
+          "feature_name": "perimeter error",
+          "frequency": 0.1,
+          "mean_rank": 22.6
+        }
+      ]
+    },
+    "random_forest": {
+      "n_runs": 10,
+      "mean_spearman_rho": 0.6570411568409342,
+      "std_spearman_rho": 0.12063488656479536,
+      "top5_jaccard_mean": 0.5063492063492062,
+      "top5_jaccard_std": 0.18943506047097544,
+      "top10_jaccard_mean": 0.5833721833721834,
+      "top10_jaccard_std": 0.10709239595650862,
+      "top10_feature_frequencies": [
+        {
+          "feature_index": 27,
+          "feature_name": "worst concave points",
+          "frequency": 1.0,
+          "mean_rank": 1.4
+        },
+        {
+          "feature_index": 22,
+          "feature_name": "worst perimeter",
+          "frequency": 1.0,
+          "mean_rank": 3.9
+        },
+        {
+          "feature_index": 1,
+          "feature_name": "mean texture",
+          "frequency": 1.0,
+          "mean_rank": 7.7
+        },
+        {
+          "feature_index": 7,
+          "feature_name": "mean concave points",
+          "frequency": 0.9,
+          "mean_rank": 3.4
+        },
+        {
+          "feature_index": 23,
+          "feature_name": "worst area",
+          "frequency": 0.9,
+          "mean_rank": 7.0
+        },
+        {
+          "feature_index": 21,
+          "feature_name": "worst texture",
+          "frequency": 0.8,
+          "mean_rank": 9.3
+        },
+        {
+          "feature_index": 2,
+          "feature_name": "mean perimeter",
+          "frequency": 0.7,
+          "mean_rank": 11.4
+        },
+        {
+          "feature_index": 0,
+          "feature_name": "mean radius",
+          "frequency": 0.7,
+          "mean_rank": 11.9
+        },
+        {
+          "feature_index": 6,
+          "feature_name": "mean concavity",
+          "frequency": 0.6,
+          "mean_rank": 7.5
+        },
+        {
+          "feature_index": 3,
+          "feature_name": "mean area",
+          "frequency": 0.5,
+          "mean_rank": 14.1
+        },
+        {
+          "feature_index": 26,
+          "feature_name": "worst concavity",
+          "frequency": 0.5,
+          "mean_rank": 16.2
+        },
+        {
+          "feature_index": 20,
+          "feature_name": "worst radius",
+          "frequency": 0.5,
+          "mean_rank": 16.8
+        },
+        {
+          "feature_index": 4,
+          "feature_name": "mean smoothness",
+          "frequency": 0.3,
+          "mean_rank": 11.2
+        },
+        {
+          "feature_index": 13,
+          "feature_name": "area error",
+          "frequency": 0.3,
+          "mean_rank": 15.9
+        },
+        {
+          "feature_index": 24,
+          "feature_name": "worst smoothness",
+          "frequency": 0.2,
+          "mean_rank": 22.0
+        },
+        {
+          "feature_index": 5,
+          "feature_name": "mean compactness",
+          "frequency": 0.1,
+          "mean_rank": 12.2
+        }
+      ]
+    },
+    "mutual_info": {
+      "n_runs": 10,
+      "mean_spearman_rho": 0.9989321468298107,
+      "std_spearman_rho": 0.0004284538433205392,
+      "top5_jaccard_mean": 1.0,
+      "top5_jaccard_std": 0.0,
+      "top10_jaccard_mean": 1.0,
+      "top10_jaccard_std": 0.0,
+      "top10_feature_frequencies": [
+        {
+          "feature_index": 22,
+          "feature_name": "worst perimeter",
+          "frequency": 1.0,
+          "mean_rank": 1.0
+        },
+        {
+          "feature_index": 23,
+          "feature_name": "worst area",
+          "frequency": 1.0,
+          "mean_rank": 2.1
+        },
+        {
+          "feature_index": 20,
+          "feature_name": "worst radius",
+          "frequency": 1.0,
+          "mean_rank": 2.9
+        },
+        {
+          "feature_index": 7,
+          "feature_name": "mean concave points",
+          "frequency": 1.0,
+          "mean_rank": 4.1
+        },
+        {
+          "feature_index": 27,
+          "feature_name": "worst concave points",
+          "frequency": 1.0,
+          "mean_rank": 4.9
+        },
+        {
+          "feature_index": 2,
+          "feature_name": "mean perimeter",
+          "frequency": 1.0,
+          "mean_rank": 6.0
+        },
+        {
+          "feature_index": 0,
+          "feature_name": "mean radius",
+          "frequency": 1.0,
+          "mean_rank": 7.5
+        },
+        {
+          "feature_index": 3,
+          "feature_name": "mean area",
+          "frequency": 1.0,
+          "mean_rank": 7.5
+        },
+        {
+          "feature_index": 6,
+          "feature_name": "mean concavity",
+          "frequency": 1.0,
+          "mean_rank": 9.0
+        },
+        {
+          "feature_index": 13,
+          "feature_name": "area error",
+          "frequency": 1.0,
+          "mean_rank": 10.0
+        }
+      ]
+    },
+    "anova_f": {
+      "n_runs": 10,
+      "mean_spearman_rho": 1.0,
+      "std_spearman_rho": 0.0,
+      "top5_jaccard_mean": 1.0,
+      "top5_jaccard_std": 0.0,
+      "top10_jaccard_mean": 1.0,
+      "top10_jaccard_std": 0.0,
+      "top10_feature_frequencies": [
+        {
+          "feature_index": 27,
+          "feature_name": "worst concave points",
+          "frequency": 1.0,
+          "mean_rank": 1.0
+        },
+        {
+          "feature_index": 22,
+          "feature_name": "worst perimeter",
+          "frequency": 1.0,
+          "mean_rank": 2.0
+        },
+        {
+          "feature_index": 7,
+          "feature_name": "mean concave points",
+          "frequency": 1.0,
+          "mean_rank": 3.0
+        },
+        {
+          "feature_index": 20,
+          "feature_name": "worst radius",
+          "frequency": 1.0,
+          "mean_rank": 4.0
+        },
+        {
+          "feature_index": 2,
+          "feature_name": "mean perimeter",
+          "frequency": 1.0,
+          "mean_rank": 5.0
+        },
+        {
+          "feature_index": 23,
+          "feature_name": "worst area",
+          "frequency": 1.0,
+          "mean_rank": 6.0
+        },
+        {
+          "feature_index": 0,
+          "feature_name": "mean radius",
+          "frequency": 1.0,
+          "mean_rank": 7.0
+        },
+        {
+          "feature_index": 3,
+          "feature_name": "mean area",
+          "frequency": 1.0,
+          "mean_rank": 8.0
+        },
+        {
+          "feature_index": 6,
+          "feature_name": "mean concavity",
+          "frequency": 1.0,
+          "mean_rank": 9.0
+        },
+        {
+          "feature_index": 26,
+          "feature_name": "worst concavity",
+          "frequency": 1.0,
+          "mean_rank": 10.0
+        }
+      ]
+    },
+    "rfe": {
+      "n_runs": 10,
+      "mean_spearman_rho": 1.0,
+      "std_spearman_rho": 0.0,
+      "top5_jaccard_mean": 1.0,
+      "top5_jaccard_std": 0.0,
+      "top10_jaccard_mean": 1.0,
+      "top10_jaccard_std": 0.0,
+      "top10_feature_frequencies": [
+        {
+          "feature_index": 23,
+          "feature_name": "worst area",
+          "frequency": 1.0,
+          "mean_rank": 1.0
+        },
+        {
+          "feature_index": 27,
+          "feature_name": "worst concave points",
+          "frequency": 1.0,
+          "mean_rank": 2.0
+        },
+        {
+          "feature_index": 20,
+          "feature_name": "worst radius",
+          "frequency": 1.0,
+          "mean_rank": 3.0
+        },
+        {
+          "feature_index": 10,
+          "feature_name": "radius error",
+          "frequency": 1.0,
+          "mean_rank": 4.0
+        },
+        {
+          "feature_index": 21,
+          "feature_name": "worst texture",
+          "frequency": 1.0,
+          "mean_rank": 5.0
+        },
+        {
+          "feature_index": 22,
+          "feature_name": "worst perimeter",
+          "frequency": 1.0,
+          "mean_rank": 6.0
+        },
+        {
+          "feature_index": 13,
+          "feature_name": "area error",
+          "frequency": 1.0,
+          "mean_rank": 7.0
+        },
+        {
+          "feature_index": 24,
+          "feature_name": "worst smoothness",
+          "frequency": 1.0,
+          "mean_rank": 8.0
+        },
+        {
+          "feature_index": 3,
+          "feature_name": "mean area",
+          "frequency": 1.0,
+          "mean_rank": 9.0
+        },
+        {
+          "feature_index": 26,
+          "feature_name": "worst concavity",
+          "frequency": 1.0,
+          "mean_rank": 10.0
+        }
+      ]
+    }
   },
-  "mutual_info": {
-    "mean_spearman_rho": 0.9592436040044493,
-    "std_spearman_rho": 0.04832912282681596,
-    "top5_jaccard_mean": 1.0,
-    "top5_jaccard_std": 0.0,
-    "top10_jaccard_mean": 1.0,
-    "top10_jaccard_std": 0.0,
-    "top10_feature_frequencies": [
-      {
-        "feature_index": 0,
-        "feature_name": "mean radius",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 2,
-        "feature_name": "mean perimeter",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 3,
-        "feature_name": "mean area",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 6,
-        "feature_name": "mean concavity",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 7,
-        "feature_name": "mean concave points",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 13,
-        "feature_name": "area error",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 20,
-        "feature_name": "worst radius",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 22,
-        "feature_name": "worst perimeter",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 23,
-        "feature_name": "worst area",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 27,
-        "feature_name": "worst concave points",
-        "frequency": 1.0
-      }
-    ]
-  },
-  "anova_f": {
-    "mean_spearman_rho": 1.0,
-    "std_spearman_rho": 0.0,
-    "top5_jaccard_mean": 1.0,
-    "top5_jaccard_std": 0.0,
-    "top10_jaccard_mean": 1.0,
-    "top10_jaccard_std": 0.0,
-    "top10_feature_frequencies": [
-      {
-        "feature_index": 0,
-        "feature_name": "mean radius",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 2,
-        "feature_name": "mean perimeter",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 3,
-        "feature_name": "mean area",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 6,
-        "feature_name": "mean concavity",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 7,
-        "feature_name": "mean concave points",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 20,
-        "feature_name": "worst radius",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 22,
-        "feature_name": "worst perimeter",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 23,
-        "feature_name": "worst area",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 26,
-        "feature_name": "worst concavity",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 27,
-        "feature_name": "worst concave points",
-        "frequency": 1.0
-      }
-    ]
-  },
-  "rfe": {
-    "mean_spearman_rho": 1.0,
-    "std_spearman_rho": 0.0,
-    "top5_jaccard_mean": 1.0,
-    "top5_jaccard_std": 0.0,
-    "top10_jaccard_mean": 1.0,
-    "top10_jaccard_std": 0.0,
-    "top10_feature_frequencies": [
-      {
-        "feature_index": 3,
-        "feature_name": "mean area",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 10,
-        "feature_name": "radius error",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 13,
-        "feature_name": "area error",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 20,
-        "feature_name": "worst radius",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 21,
-        "feature_name": "worst texture",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 22,
-        "feature_name": "worst perimeter",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 23,
-        "feature_name": "worst area",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 24,
-        "feature_name": "worst smoothness",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 26,
-        "feature_name": "worst concavity",
-        "frequency": 1.0
-      },
-      {
-        "feature_index": 27,
-        "feature_name": "worst concave points",
-        "frequency": 1.0
-      }
-    ]
+  "across_splits_stability": {
+    "xgboost": {
+      "n_runs": 10,
+      "mean_spearman_rho": 0.3580521567173402,
+      "std_spearman_rho": 0.18488878434815845,
+      "top5_jaccard_mean": 0.46199294532627855,
+      "top5_jaccard_std": 0.1747926479347644,
+      "top10_jaccard_mean": 0.4478317978317977,
+      "top10_jaccard_std": 0.1384273334508367,
+      "top10_feature_frequencies": [
+        {
+          "feature_index": 27,
+          "feature_name": "worst concave points",
+          "frequency": 1.0,
+          "mean_rank": 1.5
+        },
+        {
+          "feature_index": 21,
+          "feature_name": "worst texture",
+          "frequency": 1.0,
+          "mean_rank": 2.5
+        },
+        {
+          "feature_index": 1,
+          "feature_name": "mean texture",
+          "frequency": 0.9,
+          "mean_rank": 6.0
+        },
+        {
+          "feature_index": 20,
+          "feature_name": "worst radius",
+          "frequency": 0.9,
+          "mean_rank": 6.7
+        },
+        {
+          "feature_index": 23,
+          "feature_name": "worst area",
+          "frequency": 0.8,
+          "mean_rank": 7.5
+        },
+        {
+          "feature_index": 26,
+          "feature_name": "worst concavity",
+          "frequency": 0.7,
+          "mean_rank": 9.5
+        },
+        {
+          "feature_index": 22,
+          "feature_name": "worst perimeter",
+          "frequency": 0.6,
+          "mean_rank": 13.2
+        },
+        {
+          "feature_index": 24,
+          "feature_name": "worst smoothness",
+          "frequency": 0.6,
+          "mean_rank": 13.6
+        },
+        {
+          "feature_index": 7,
+          "feature_name": "mean concave points",
+          "frequency": 0.5,
+          "mean_rank": 15.7
+        },
+        {
+          "feature_index": 28,
+          "feature_name": "worst symmetry",
+          "frequency": 0.4,
+          "mean_rank": 14.2
+        },
+        {
+          "feature_index": 13,
+          "feature_name": "area error",
+          "frequency": 0.4,
+          "mean_rank": 17.3
+        },
+        {
+          "feature_index": 9,
+          "feature_name": "mean fractal dimension",
+          "frequency": 0.3,
+          "mean_rank": 16.0
+        },
+        {
+          "feature_index": 2,
+          "feature_name": "mean perimeter",
+          "frequency": 0.3,
+          "mean_rank": 16.4
+        },
+        {
+          "feature_index": 3,
+          "feature_name": "mean area",
+          "frequency": 0.2,
+          "mean_rank": 15.8
+        },
+        {
+          "feature_index": 11,
+          "feature_name": "texture error",
+          "frequency": 0.2,
+          "mean_rank": 16.3
+        },
+        {
+          "feature_index": 8,
+          "feature_name": "mean symmetry",
+          "frequency": 0.2,
+          "mean_rank": 17.8
+        },
+        {
+          "feature_index": 0,
+          "feature_name": "mean radius",
+          "frequency": 0.2,
+          "mean_rank": 18.3
+        },
+        {
+          "feature_index": 25,
+          "feature_name": "worst compactness",
+          "frequency": 0.1,
+          "mean_rank": 17.3
+        },
+        {
+          "feature_index": 17,
+          "feature_name": "concave points error",
+          "frequency": 0.1,
+          "mean_rank": 17.6
+        },
+        {
+          "feature_index": 14,
+          "feature_name": "smoothness error",
+          "frequency": 0.1,
+          "mean_rank": 17.9
+        },
+        {
+          "feature_index": 5,
+          "feature_name": "mean compactness",
+          "frequency": 0.1,
+          "mean_rank": 19.2
+        },
+        {
+          "feature_index": 19,
+          "feature_name": "fractal dimension error",
+          "frequency": 0.1,
+          "mean_rank": 19.7
+        },
+        {
+          "feature_index": 29,
+          "feature_name": "worst fractal dimension",
+          "frequency": 0.1,
+          "mean_rank": 19.7
+        },
+        {
+          "feature_index": 10,
+          "feature_name": "radius error",
+          "frequency": 0.1,
+          "mean_rank": 22.7
+        },
+        {
+          "feature_index": 6,
+          "feature_name": "mean concavity",
+          "frequency": 0.1,
+          "mean_rank": 22.9
+        }
+      ]
+    },
+    "xgboost_in_sample": {
+      "n_runs": 10,
+      "mean_spearman_rho": 0.7014361636386108,
+      "std_spearman_rho": 0.13557148173668243,
+      "top5_jaccard_mean": 0.5616402116402117,
+      "top5_jaccard_std": 0.1539331976871502,
+      "top10_jaccard_mean": 0.6944314944314944,
+      "top10_jaccard_std": 0.12668561680253448,
+      "top10_feature_frequencies": [
+        {
+          "feature_index": 27,
+          "feature_name": "worst concave points",
+          "frequency": 1.0,
+          "mean_rank": 1.2
+        },
+        {
+          "feature_index": 21,
+          "feature_name": "worst texture",
+          "frequency": 1.0,
+          "mean_rank": 2.2
+        },
+        {
+          "feature_index": 7,
+          "feature_name": "mean concave points",
+          "frequency": 1.0,
+          "mean_rank": 4.3
+        },
+        {
+          "feature_index": 1,
+          "feature_name": "mean texture",
+          "frequency": 1.0,
+          "mean_rank": 5.9
+        },
+        {
+          "feature_index": 23,
+          "feature_name": "worst area",
+          "frequency": 1.0,
+          "mean_rank": 5.9
+        },
+        {
+          "feature_index": 22,
+          "feature_name": "worst perimeter",
+          "frequency": 0.9,
+          "mean_rank": 5.6
+        },
+        {
+          "feature_index": 26,
+          "feature_name": "worst concavity",
+          "frequency": 0.9,
+          "mean_rank": 6.2
+        },
+        {
+          "feature_index": 13,
+          "feature_name": "area error",
+          "frequency": 0.9,
+          "mean_rank": 7.9
+        },
+        {
+          "feature_index": 24,
+          "feature_name": "worst smoothness",
+          "frequency": 0.6,
+          "mean_rank": 14.2
+        },
+        {
+          "feature_index": 10,
+          "feature_name": "radius error",
+          "frequency": 0.4,
+          "mean_rank": 15.5
+        },
+        {
+          "feature_index": 20,
+          "feature_name": "worst radius",
+          "frequency": 0.4,
+          "mean_rank": 17.6
+        },
+        {
+          "feature_index": 0,
+          "feature_name": "mean radius",
+          "frequency": 0.3,
+          "mean_rank": 13.8
+        },
+        {
+          "feature_index": 15,
+          "feature_name": "compactness error",
+          "frequency": 0.2,
+          "mean_rank": 17.1
+        },
+        {
+          "feature_index": 3,
+          "feature_name": "mean area",
+          "frequency": 0.2,
+          "mean_rank": 17.8
+        },
+        {
+          "feature_index": 14,
+          "feature_name": "smoothness error",
+          "frequency": 0.2,
+          "mean_rank": 18.8
+        }
+      ]
+    },
+    "random_forest": {
+      "n_runs": 10,
+      "mean_spearman_rho": 0.3518823384006921,
+      "std_spearman_rho": 0.17964830118454023,
+      "top5_jaccard_mean": 0.4484126984126983,
+      "top5_jaccard_std": 0.12753813581593804,
+      "top10_jaccard_mean": 0.37798207602129164,
+      "top10_jaccard_std": 0.13367135368921193,
+      "top10_feature_frequencies": [
+        {
+          "feature_index": 27,
+          "feature_name": "worst concave points",
+          "frequency": 1.0,
+          "mean_rank": 1.1
+        },
+        {
+          "feature_index": 7,
+          "feature_name": "mean concave points",
+          "frequency": 1.0,
+          "mean_rank": 2.1
+        },
+        {
+          "feature_index": 26,
+          "feature_name": "worst concavity",
+          "frequency": 0.9,
+          "mean_rank": 5.0
+        },
+        {
+          "feature_index": 22,
+          "feature_name": "worst perimeter",
+          "frequency": 0.6,
+          "mean_rank": 9.8
+        },
+        {
+          "feature_index": 21,
+          "feature_name": "worst texture",
+          "frequency": 0.6,
+          "mean_rank": 10.7
+        },
+        {
+          "feature_index": 1,
+          "feature_name": "mean texture",
+          "frequency": 0.6,
+          "mean_rank": 11.3
+        },
+        {
+          "feature_index": 20,
+          "feature_name": "worst radius",
+          "frequency": 0.6,
+          "mean_rank": 14.3
+        },
+        {
+          "feature_index": 6,
+          "feature_name": "mean concavity",
+          "frequency": 0.5,
+          "mean_rank": 10.4
+        },
+        {
+          "feature_index": 4,
+          "feature_name": "mean smoothness",
+          "frequency": 0.5,
+          "mean_rank": 11.8
+        },
+        {
+          "feature_index": 23,
+          "feature_name": "worst area",
+          "frequency": 0.5,
+          "mean_rank": 15.5
+        },
+        {
+          "feature_index": 13,
+          "feature_name": "area error",
+          "frequency": 0.4,
+          "mean_rank": 15.6
+        },
+        {
+          "feature_index": 5,
+          "feature_name": "mean compactness",
+          "frequency": 0.3,
+          "mean_rank": 14.4
+        },
+        {
+          "feature_index": 24,
+          "feature_name": "worst smoothness",
+          "frequency": 0.3,
+          "mean_rank": 15.8
+        },
+        {
+          "feature_index": 2,
+          "feature_name": "mean perimeter",
+          "frequency": 0.3,
+          "mean_rank": 17.2
+        },
+        {
+          "feature_index": 25,
+          "feature_name": "worst compactness",
+          "frequency": 0.3,
+          "mean_rank": 18.7
+        },
+        {
+          "feature_index": 29,
+          "feature_name": "worst fractal dimension",
+          "frequency": 0.3,
+          "mean_rank": 19.8
+        },
+        {
+          "feature_index": 8,
+          "feature_name": "mean symmetry",
+          "frequency": 0.2,
+          "mean_rank": 15.1
+        },
+        {
+          "feature_index": 9,
+          "feature_name": "mean fractal dimension",
+          "frequency": 0.2,
+          "mean_rank": 16.5
+        },
+        {
+          "feature_index": 10,
+          "feature_name": "radius error",
+          "frequency": 0.2,
+          "mean_rank": 17.1
+        },
+        {
+          "feature_index": 0,
+          "feature_name": "mean radius",
+          "frequency": 0.2,
+          "mean_rank": 21.3
+        },
+        {
+          "feature_index": 15,
+          "feature_name": "compactness error",
+          "frequency": 0.1,
+          "mean_rank": 16.0
+        },
+        {
+          "feature_index": 16,
+          "feature_name": "concavity error",
+          "frequency": 0.1,
+          "mean_rank": 18.9
+        },
+        {
+          "feature_index": 18,
+          "feature_name": "symmetry error",
+          "frequency": 0.1,
+          "mean_rank": 19.9
+        },
+        {
+          "feature_index": 3,
+          "feature_name": "mean area",
+          "frequency": 0.1,
+          "mean_rank": 21.7
+        },
+        {
+          "feature_index": 28,
+          "feature_name": "worst symmetry",
+          "frequency": 0.1,
+          "mean_rank": 23.1
+        }
+      ]
+    },
+    "mutual_info": {
+      "n_runs": 10,
+      "mean_spearman_rho": 0.9820046965764427,
+      "std_spearman_rho": 0.006566398312464245,
+      "top5_jaccard_mean": 1.0,
+      "top5_jaccard_std": 0.0,
+      "top10_jaccard_mean": 1.0,
+      "top10_jaccard_std": 0.0,
+      "top10_feature_frequencies": [
+        {
+          "feature_index": 22,
+          "feature_name": "worst perimeter",
+          "frequency": 1.0,
+          "mean_rank": 1.4
+        },
+        {
+          "feature_index": 23,
+          "feature_name": "worst area",
+          "frequency": 1.0,
+          "mean_rank": 1.8
+        },
+        {
+          "feature_index": 20,
+          "feature_name": "worst radius",
+          "frequency": 1.0,
+          "mean_rank": 2.9
+        },
+        {
+          "feature_index": 27,
+          "feature_name": "worst concave points",
+          "frequency": 1.0,
+          "mean_rank": 4.2
+        },
+        {
+          "feature_index": 7,
+          "feature_name": "mean concave points",
+          "frequency": 1.0,
+          "mean_rank": 4.7
+        },
+        {
+          "feature_index": 2,
+          "feature_name": "mean perimeter",
+          "frequency": 1.0,
+          "mean_rank": 6.3
+        },
+        {
+          "feature_index": 6,
+          "feature_name": "mean concavity",
+          "frequency": 1.0,
+          "mean_rank": 7.6
+        },
+        {
+          "feature_index": 3,
+          "feature_name": "mean area",
+          "frequency": 1.0,
+          "mean_rank": 7.9
+        },
+        {
+          "feature_index": 0,
+          "feature_name": "mean radius",
+          "frequency": 1.0,
+          "mean_rank": 8.4
+        },
+        {
+          "feature_index": 13,
+          "feature_name": "area error",
+          "frequency": 1.0,
+          "mean_rank": 9.8
+        }
+      ]
+    },
+    "anova_f": {
+      "n_runs": 10,
+      "mean_spearman_rho": 0.9911605487578788,
+      "std_spearman_rho": 0.004423628536823963,
+      "top5_jaccard_mean": 1.0,
+      "top5_jaccard_std": 0.0,
+      "top10_jaccard_mean": 1.0,
+      "top10_jaccard_std": 0.0,
+      "top10_feature_frequencies": [
+        {
+          "feature_index": 27,
+          "feature_name": "worst concave points",
+          "frequency": 1.0,
+          "mean_rank": 1.1
+        },
+        {
+          "feature_index": 22,
+          "feature_name": "worst perimeter",
+          "frequency": 1.0,
+          "mean_rank": 2.2
+        },
+        {
+          "feature_index": 20,
+          "feature_name": "worst radius",
+          "frequency": 1.0,
+          "mean_rank": 3.3
+        },
+        {
+          "feature_index": 7,
+          "feature_name": "mean concave points",
+          "frequency": 1.0,
+          "mean_rank": 3.4
+        },
+        {
+          "feature_index": 2,
+          "feature_name": "mean perimeter",
+          "frequency": 1.0,
+          "mean_rank": 5.0
+        },
+        {
+          "feature_index": 0,
+          "feature_name": "mean radius",
+          "frequency": 1.0,
+          "mean_rank": 6.5
+        },
+        {
+          "feature_index": 23,
+          "feature_name": "worst area",
+          "frequency": 1.0,
+          "mean_rank": 6.8
+        },
+        {
+          "feature_index": 6,
+          "feature_name": "mean concavity",
+          "frequency": 1.0,
+          "mean_rank": 8.3
+        },
+        {
+          "feature_index": 3,
+          "feature_name": "mean area",
+          "frequency": 1.0,
+          "mean_rank": 8.4
+        },
+        {
+          "feature_index": 26,
+          "feature_name": "worst concavity",
+          "frequency": 1.0,
+          "mean_rank": 10.0
+        }
+      ]
+    },
+    "rfe": {
+      "n_runs": 10,
+      "mean_spearman_rho": 0.9246273637374862,
+      "std_spearman_rho": 0.023106734643770242,
+      "top5_jaccard_mean": 0.8687830687830687,
+      "top5_jaccard_std": 0.17382747803714474,
+      "top10_jaccard_mean": 0.8017612017612017,
+      "top10_jaccard_std": 0.1708728604304798,
+      "top10_feature_frequencies": [
+        {
+          "feature_index": 23,
+          "feature_name": "worst area",
+          "frequency": 1.0,
+          "mean_rank": 1.3
+        },
+        {
+          "feature_index": 27,
+          "feature_name": "worst concave points",
+          "frequency": 1.0,
+          "mean_rank": 2.0
+        },
+        {
+          "feature_index": 20,
+          "feature_name": "worst radius",
+          "frequency": 1.0,
+          "mean_rank": 2.8
+        },
+        {
+          "feature_index": 10,
+          "feature_name": "radius error",
+          "frequency": 1.0,
+          "mean_rank": 4.4
+        },
+        {
+          "feature_index": 21,
+          "feature_name": "worst texture",
+          "frequency": 1.0,
+          "mean_rank": 5.0
+        },
+        {
+          "feature_index": 22,
+          "feature_name": "worst perimeter",
+          "frequency": 1.0,
+          "mean_rank": 5.9
+        },
+        {
+          "feature_index": 13,
+          "feature_name": "area error",
+          "frequency": 1.0,
+          "mean_rank": 7.3
+        },
+        {
+          "feature_index": 26,
+          "feature_name": "worst concavity",
+          "frequency": 0.9,
+          "mean_rank": 9.8
+        },
+        {
+          "feature_index": 7,
+          "feature_name": "mean concave points",
+          "frequency": 0.7,
+          "mean_rank": 8.5
+        },
+        {
+          "feature_index": 15,
+          "feature_name": "compactness error",
+          "frequency": 0.6,
+          "mean_rank": 11.0
+        },
+        {
+          "feature_index": 24,
+          "feature_name": "worst smoothness",
+          "frequency": 0.4,
+          "mean_rank": 10.6
+        },
+        {
+          "feature_index": 3,
+          "feature_name": "mean area",
+          "frequency": 0.3,
+          "mean_rank": 11.1
+        },
+        {
+          "feature_index": 28,
+          "feature_name": "worst symmetry",
+          "frequency": 0.1,
+          "mean_rank": 14.8
+        }
+      ]
+    }
   }
 }

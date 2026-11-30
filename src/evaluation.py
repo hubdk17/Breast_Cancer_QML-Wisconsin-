@@ -91,35 +91,49 @@ def compute_paired_statistics(scores_a, scores_b, name_a="IBIP", name_b="Sequent
         "differences": diff.tolist()
     }
 
-def compute_classification_metrics(y_true, y_pred, y_prob=None):
+def compute_classification_metrics(y_true, y_pred, y_prob=None, positive_label=1):
     """
-    Computes comprehensive clinical classification metrics with positive class = 1.
+    Computes comprehensive clinical classification metrics with configurable positive_label.
+    For WDBC, set positive_label=0 (Malignant) to match clinical screening definitions.
     """
     y_true = np.asarray(y_true).astype(int)
     y_pred = np.asarray(y_pred).astype(int)
-    
-    acc = accuracy_score(y_true, y_pred) * 100.0
-    prec = precision_score(y_true, y_pred, zero_division=0) * 100.0
-    rec = recall_score(y_true, y_pred, zero_division=0) * 100.0
-    f1 = f1_score(y_true, y_pred, zero_division=0) * 100.0
-    
-    tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
+
+    if positive_label == 0:
+        y_bin = (y_true == 0).astype(int)
+        pred_bin = (y_pred == 0).astype(int)
+        prob_bin = (1.0 - np.asarray(y_prob, dtype=float)) if y_prob is not None else None
+    else:
+        y_bin = (y_true == 1).astype(int)
+        pred_bin = (y_pred == 1).astype(int)
+        prob_bin = np.asarray(y_prob, dtype=float) if y_prob is not None else None
+
+    acc = accuracy_score(y_bin, pred_bin) * 100.0
+    prec = precision_score(y_bin, pred_bin, zero_division=0) * 100.0
+    rec = recall_score(y_bin, pred_bin, zero_division=0) * 100.0
+    f1 = f1_score(y_bin, pred_bin, zero_division=0) * 100.0
+
+    tn, fp, fn, tp = confusion_matrix(y_bin, pred_bin, labels=[0, 1]).ravel()
     spec = (tn / (tn + fp)) * 100.0 if (tn + fp) > 0 else 0.0
-    
+
     auc = np.nan
-    if y_prob is not None:
+    brier = np.nan
+    if prob_bin is not None:
         try:
-            auc = roc_auc_score(y_true, y_prob)
+            auc = roc_auc_score(y_bin, prob_bin)
         except Exception:
             auc = np.nan
-            
+        brier = float(np.mean((prob_bin - y_bin) ** 2))
+
     return {
         "accuracy": float(acc),
         "precision": float(prec),
         "recall": float(rec),
+        "sensitivity": float(rec),
         "specificity": float(spec),
         "f1": float(f1),
         "roc_auc": float(auc) if not np.isnan(auc) else 0.0,
+        "brier": float(brier) if not np.isnan(brier) else 0.0,
         "confusion_matrix": {"TN": int(tn), "FP": int(fp), "FN": int(fn), "TP": int(tp)}
     }
 

@@ -1,52 +1,83 @@
 {
-  "QIVC (Proposed)": {
+  "QIVC 2-Qubit (CNOT)": {
+    "architecture_type": "Quantum-Inspired VQC (2-Qubit)",
+    "trainable_parameters": 37,
+    "training_time_sec": 39.296,
+    "train_time_per_epoch_ms": 785.91,
+    "inference_latency_mean_us": 150.21,
+    "inference_latency_std_us": 78.82,
+    "asymptotic_time_complexity": "O(E * N * (D + n * 2^n))",
+    "asymptotic_inference_complexity": "O(D + n * 2^n)"
+  },
+  "QIVC 3-Qubit (CNOT-Star)": {
     "architecture_type": "Quantum-Inspired VQC (3-Qubit)",
     "trainable_parameters": 40,
-    "training_time_sec": 53.974,
-    "train_time_per_epoch_ms": 1079.47,
-    "inference_latency_mean_us": 131.88,
-    "inference_latency_std_us": 55.6,
-    "asymptotic_time_complexity": "O(E * N * (D + 2^n))",
-    "asymptotic_inference_complexity": "O(D + 2^n)"
+    "training_time_sec": 90.436,
+    "train_time_per_epoch_ms": 1808.72,
+    "inference_latency_mean_us": 229.22,
+    "inference_latency_std_us": 69.11,
+    "asymptotic_time_complexity": "O(E * N * (D + n * 2^n))",
+    "asymptotic_inference_complexity": "O(D + n * 2^n)"
   },
-  "SVM (RBF)": {
-    "architecture_type": "Classical Kernel Machine",
-    "trainable_parameters": 3008,
-    "training_time_sec": 0.047,
-    "train_time_per_epoch_ms": 46.84,
-    "inference_latency_mean_us": 207.29,
-    "inference_latency_std_us": 85.04,
-    "asymptotic_time_complexity": "O(N^2 * D + N^3)",
-    "asymptotic_inference_complexity": "O(N_sv * D)"
-  },
-  "XGBoost": {
-    "architecture_type": "Gradient Boosted Decision Trees",
-    "trainable_parameters": 1500,
-    "training_time_sec": 2.921,
-    "train_time_per_epoch_ms": 29.21,
-    "inference_latency_mean_us": 346.22,
-    "inference_latency_std_us": 184.69,
-    "asymptotic_time_complexity": "O(T * d_max * N * D * log(N))",
-    "asymptotic_inference_complexity": "O(T * d_max)"
-  },
-  "Classical MLP": {
-    "architecture_type": "Multi-Layer Perceptron",
-    "trainable_parameters": 641,
-    "training_time_sec": 0.348,
-    "train_time_per_epoch_ms": 1.74,
-    "inference_latency_mean_us": 199.99,
-    "inference_latency_std_us": 96.67,
-    "asymptotic_time_complexity": "O(E * N * sum(h_i * h_{i+1}))",
-    "asymptotic_inference_complexity": "O(sum(h_i * h_{i+1}))"
+  "Logistic Regression": {
+    "architecture_type": "Linear Probabilistic Classifier",
+    "trainable_parameters": 31,
+    "training_time_sec": 0.0154,
+    "train_time_per_epoch_ms": 0.808,
+    "inference_latency_mean_us": 290.61,
+    "inference_latency_std_us": 176.27,
+    "asymptotic_time_complexity": "O(I * N * D)",
+    "asymptotic_inference_complexity": "O(D)"
   },
   "Ridge Classifier": {
     "architecture_type": "Linear Regularized Classifier",
     "trainable_parameters": 31,
-    "training_time_sec": 0.0333,
-    "train_time_per_epoch_ms": 33.26,
-    "inference_latency_mean_us": 171.47,
-    "inference_latency_std_us": 90.53,
+    "training_time_sec": 0.0069,
+    "train_time_per_epoch_ms": 6.938,
+    "inference_latency_mean_us": 215.39,
+    "inference_latency_std_us": 71.74,
     "asymptotic_time_complexity": "O(N * D^2 + D^3)",
     "asymptotic_inference_complexity": "O(D)"
+  },
+  "SVM (Linear)": {
+    "architecture_type": "Linear Margin Classifier",
+    "trainable_parameters": 31,
+    "training_time_sec": 0.0183,
+    "train_time_per_epoch_ms": 18.31,
+    "inference_latency_mean_us": 273.08,
+    "inference_latency_std_us": 95.16,
+    "asymptotic_time_complexity": "O(N^2 * D + N^3)",
+    "asymptotic_inference_complexity": "O(D)"
+  },
+  "SVM (RBF)": {
+    "architecture_type": "Kernel Margin Classifier",
+    "trainable_parameters": 3008,
+    "n_support_vectors": 97,
+    "training_time_sec": 0.0268,
+    "train_time_per_epoch_ms": 26.81,
+    "inference_latency_mean_us": 287.42,
+    "inference_latency_std_us": 112.93,
+    "asymptotic_time_complexity": "O(N^2 * D + N^3)",
+    "asymptotic_inference_complexity": "O(N_sv * D)"
+  },
+  "Random Forest": {
+    "architecture_type": "Bagged Decision Trees",
+    "trainable_parameters": 2880,
+    "training_time_sec": 0.3029,
+    "train_time_per_epoch_ms": 3.03,
+    "inference_latency_mean_us": 12333.4,
+    "inference_latency_std_us": 3757.46,
+    "asymptotic_time_complexity": "O(T * N * d_max * D * log N)",
+    "asymptotic_inference_complexity": "O(T * d_max)"
+  },
+  "XGBoost": {
+    "architecture_type": "Gradient Boosted Trees",
+    "trainable_parameters": 916,
+    "training_time_sec": 2.9731,
+    "train_time_per_epoch_ms": 29.73,
+    "inference_latency_mean_us": 484.86,
+    "inference_latency_std_us": 194.63,
+    "asymptotic_time_complexity": "O(T * N * d_max * D)",
+    "asymptotic_inference_complexity": "O(T * d_max)"
   }
 }

@@ -1,0 +1,32 @@
+{
+  "supergd_exact": {
+    "n_inits": 10,
+    "fixed_split_seed": 42,
+    "accuracy_mean": 96.57894736842104,
+    "accuracy_std": 0.6472498134847534,
+    "accuracy_min": 95.6140350877193,
+    "accuracy_max": 97.36842105263158,
+    "roc_auc_mean": 0.9911375661375663,
+    "roc_auc_std": 0.0006936566456151736
+  },
+  "adam": {
+    "n_inits": 10,
+    "fixed_split_seed": 42,
+    "accuracy_mean": 97.01754385964912,
+    "accuracy_std": 0.7397140725540039,
+    "accuracy_min": 95.6140350877193,
+    "accuracy_max": 97.36842105263158,
+    "roc_auc_mean": 0.9787698412698411,
+    "roc_auc_std": 0.0019829018361348224
+  },
+  "sgd": {
+    "n_inits": 10,
+    "fixed_split_seed": 42,
+    "accuracy_mean": 96.57894736842105,
+    "accuracy_std": 0.4979352738574952,
+    "accuracy_min": 95.6140350877193,
+    "accuracy_max": 97.36842105263158,
+    "roc_auc_mean": 0.9903108465608466,
+    "roc_auc_std": 0.000854543538065043
+  }
+}

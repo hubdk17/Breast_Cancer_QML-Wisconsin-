@@ -1,6 +1,9 @@
-,architecture_type,trainable_parameters,training_time_sec,train_time_per_epoch_ms,inference_latency_mean_us,inference_latency_std_us,asymptotic_time_complexity,asymptotic_inference_complexity
-QIVC (Proposed),Quantum-Inspired VQC (3-Qubit),40,53.974,1079.47,131.88,55.6,O(E * N * (D + 2^n)),O(D + 2^n)
-SVM (RBF),Classical Kernel Machine,3008,0.047,46.84,207.29,85.04,O(N^2 * D + N^3),O(N_sv * D)
-XGBoost,Gradient Boosted Decision Trees,1500,2.921,29.21,346.22,184.69,O(T * d_max * N * D * log(N)),O(T * d_max)
-Classical MLP,Multi-Layer Perceptron,641,0.348,1.74,199.99,96.67,O(E * N * sum(h_i * h_{i+1})),O(sum(h_i * h_{i+1}))
-Ridge Classifier,Linear Regularized Classifier,31,0.0333,33.26,171.47,90.53,O(N * D^2 + D^3),O(D)
+,architecture_type,trainable_parameters,training_time_sec,train_time_per_epoch_ms,inference_latency_mean_us,inference_latency_std_us,asymptotic_time_complexity,asymptotic_inference_complexity,n_support_vectors
+QIVC 2-Qubit (CNOT),Quantum-Inspired VQC (2-Qubit),37,39.296,785.91,150.21,78.82,O(E * N * (D + n * 2^n)),O(D + n * 2^n),
+QIVC 3-Qubit (CNOT-Star),Quantum-Inspired VQC (3-Qubit),40,90.436,1808.72,229.22,69.11,O(E * N * (D + n * 2^n)),O(D + n * 2^n),
+Logistic Regression,Linear Probabilistic Classifier,31,0.0154,0.808,290.61,176.27,O(I * N * D),O(D),
+Ridge Classifier,Linear Regularized Classifier,31,0.0069,6.938,215.39,71.74,O(N * D^2 + D^3),O(D),
+SVM (Linear),Linear Margin Classifier,31,0.0183,18.31,273.08,95.16,O(N^2 * D + N^3),O(D),
+SVM (RBF),Kernel Margin Classifier,3008,0.0268,26.81,287.42,112.93,O(N^2 * D + N^3),O(N_sv * D),97.0
+Random Forest,Bagged Decision Trees,2880,0.3029,3.03,12333.4,3757.46,O(T * N * d_max * D * log N),O(T * d_max),
+XGBoost,Gradient Boosted Trees,916,2.9731,29.73,484.86,194.63,O(T * N * d_max * D),O(T * d_max),
