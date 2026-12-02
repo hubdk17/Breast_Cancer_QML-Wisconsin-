@@ -135,10 +135,16 @@ def rank_key(Xtr, ytr, method, rs):
 
 
 def load_cache():
+    cache = {}
     if os.path.exists(CACHE_PATH):
         with open(CACHE_PATH) as f:
-            return json.load(f)
-    return {}
+            cache = json.load(f)
+    extra = os.path.join(OUT, "rankings_cache_extra.json")   # rankings computed on another machine
+    if os.path.exists(extra):
+        with open(extra) as f:
+            for k, v in json.load(f).items():
+                cache.setdefault(k, v)
+    return cache
 
 
 def get_ranking(Xtr, ytr, method, rs, cache):
@@ -222,6 +228,36 @@ def build_tasks(splits):
             for k in range(1, C["n_folds"] + 1):
                 for a in C["allocations"]:
                     T.append(task(f"{name}|cv{r}|{k}", alloc=a, group="E9"))
+    # ---- additions in the final revision (address the stated limitations) ----
+    # E10: grouped (cluster-wise) out-of-fold permutation importance for correlated features
+    wd = [f"wdbc|hold|{s}" for s in hold] + [f"wdbc|cv{r}|{k}" for r in C["cv_repeats"] for k in range(1, C["n_folds"] + 1)]
+    for sid in wd:
+        for a in ("ibip", "importance_blocked"):
+            T.append(task(sid, alloc=a, ranker="grouped_rf", group="E10"))
+        T.append(task(sid, alloc="ibip", ranker="conditional_rf", group="E10"))
+    # E11: learning-rate x interference-strength sweep for IBIP (5 seeds)
+    for s in C["seeds5"]:
+        for lr in C["sweep_lr"]:
+            for lam in C["sweep_lam"]:
+                T.append(task(f"wdbc|hold|{s}", alloc="ibip", lr=lr, lam=lam, group="E11"))
+    # E12: topology suites extended to 20 hold-out seeds
+    for s in C["seeds20"]:
+        for top in C["topologies_3q"]:
+            for a in ("ibip", "sequential"):
+                T.append(task(f"wdbc|hold|{s}", top=top, alloc=a, group="E12"))
+        for top in C["topologies_2q"]:
+            for a in ("ibip", "sequential"):
+                T.append(task(f"wdbc|hold|{s}", nq=2, top=top, alloc=a, group="E12"))
+    # E13: external datasets with the Independent (uncoupled) circuit
+    for name in ("parkinsons", "heart_disease"):
+        for r in C["cv_repeats"]:
+            for k in range(1, C["n_folds"] + 1):
+                for a in C["allocations"]:
+                    T.append(task(f"{name}|cv{r}|{k}", top="none", alloc=a, group="E13"))
+    # E14: four-way allocation comparison with the uncoupled (Independent) circuit on WDBC, 20 seeds
+    for s in C["seeds20"]:
+        for a in C["allocations"]:
+            T.append(task(f"wdbc|hold|{s}", top="none", alloc=a, group="E14"))
     # de-duplicate (identical configurations requested by several experiments run once)
     seen, out = {}, []
     for t in T:
@@ -307,6 +343,11 @@ def stage_rankings(verify=False, jobs=1):
     for s in hold:
         for rk in CONFIG["alt_rankers"]:
             needed.append((f"wdbc|hold|{s}", rk))
+    # grouped (cluster-wise) importance on every WDBC split (E10)
+    for sid in splits:
+        if sid.startswith("wdbc|"):
+            needed.append((sid, "grouped_rf"))
+            needed.append((sid, "conditional_rf"))
     # ranking-RNG stability on the fixed split 42: XGBoost with ten different seeds
     extra_rs = [(f"wdbc|hold|42", "xgboost", rs) for rs in range(100, 110)]
     n_new = n_ver = 0
@@ -349,7 +390,7 @@ def stage_rankings(verify=False, jobs=1):
     print(f"rankings: {n_new} new, {n_ver} verified identical, {len(cache) - 1} cached")
 
 
-def stage_runs(jobs, only=None, limit=None, no_rank=False):
+def stage_runs(jobs, only=None, limit=None, no_rank=False, reverse=False):
     splits = build_splits()
     tasks = build_tasks(splits)
     if only:
@@ -366,8 +407,9 @@ def stage_runs(jobs, only=None, limit=None, no_rank=False):
     if no_rank:  # machines without XGBoost: run only fits that need no importance ranking
         todo = [t for t in todo if t["alloc"] in ("sequential", "random")]
     # heavy (3-qubit WDBC) first for better load balancing
-    prio = {"E1": 0, "E3": 1, "E9": 2, "E2": 3, "E5": 4, "E6": 5, "E4": 6, "E7": 7, "E8": 8}
-    todo.sort(key=lambda t: min(prio[g] for g in t["groups"]))
+    prio = {"E1": 0, "E3": 1, "E9": 2, "E2": 3, "E5": 4, "E6": 5, "E4": 6, "E7": 7, "E8": 8,
+            "E10": 9, "E13": 10, "E12": 11, "E11": 12, "E14": 13}
+    todo.sort(key=lambda t: min(prio[g] for g in t["groups"]), reverse=reverse)
     if limit:
         todo = todo[:limit]
     print(f"{len(tasks)} tasks, {len(done & {run_id(t) for t in tasks})} already done, {len(todo)} to run", flush=True)
@@ -445,6 +487,7 @@ if __name__ == "__main__":
     ap.add_argument("--only", nargs="*")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--no-rank", action="store_true")
+    ap.add_argument("--reverse", action="store_true")
     a = ap.parse_args()
     if a.stage == "rankings":
         stage_rankings(verify=a.verify)
@@ -456,4 +499,4 @@ if __name__ == "__main__":
         print(len(ts), Counter(g for t in ts for g in t["groups"]))
         print(Counter((t["nq"], t["split"].split("|")[0]) for t in ts))
     else:
-        stage_runs(a.jobs, only=a.only, limit=a.limit, no_rank=a.no_rank)
+        stage_runs(a.jobs, only=a.only, limit=a.limit, no_rank=a.no_rank, reverse=a.reverse)

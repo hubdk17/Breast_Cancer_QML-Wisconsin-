@@ -49,5 +49,8 @@ def L(*items): B.append(("list", items))
 def EQ(t): B.append(("eq", t))
 def FIG(f, w_in, cap): B.append(("fig", (f, w_in, cap)))
 def TAB(rows, widths, cap, left_cols=1): B.append(("tab", (rows, widths, cap, left_cols)))
+SB = []
+def STAB(rows, widths, cap, left_cols=1): SB.append(("tab", (rows, widths, cap, left_cols)))
+def SFIG(f, w_in, cap): SB.append(("fig", (f, w_in, cap)))
 
 exec(open('/home/claude/build/r2/body_r2.py', encoding='utf8').read())

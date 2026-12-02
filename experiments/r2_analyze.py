@@ -252,6 +252,20 @@ def main():
     S["table4"] = t4
 
 
+
+    # ---------------- four-way allocation with the Independent circuit (E14), 20 seeds
+    t4i = {}
+    hI = {a: pick(runs, top="none", alloc=a) for a in CONFIG["allocations"]}
+    if all(all(s_ in hI[a] for s_ in S20) for a in hI):
+        for a in CONFIG["allocations"]:
+            acc = [m(hI[a][s_], "accuracy") for s_ in S20]
+            t4i[a] = {"acc20": float(np.mean(acc)), "sd20": float(np.std(acc, ddof=1)),
+                      "auc20": float(np.mean([m(hI[a][s_], "roc_auc") for s_ in S20]))}
+            if a != "ibip":
+                pr = paired([m(hI["ibip"][s_], "accuracy") for s_ in S20], acc)
+                t4i[a]["vs_ibip_20"] = pr
+    S["table4_independent"] = t4i
+
     # ---------------- block informativeness (link between Propositions and accuracy)
     from sklearn.linear_model import LogisticRegression
     from sklearn.metrics import roc_auc_score
@@ -276,49 +290,51 @@ def main():
         acc_vs_min = [(S["block_signal"][a]["min"], S["table4"][a]["acc20"]) for a in S["block_signal"] if a in S["table4"]]
         S["block_signal_note"] = acc_vs_min
 
-    # ---------------- Tables 5/6: topologies
+    # ---------------- Tables 5/6: topologies (20 hold-out seeds; Holm-adjusted p-values)
+    def holm(ps):
+        ps = np.asarray(ps, float); o = np.argsort(ps); adj = np.empty_like(ps); run = 0.0
+        for i, k in enumerate(o):
+            run = max(run, min(1.0, (len(ps) - i) * ps[k])); adj[k] = run
+        return adj
     for nq, tops, name in ((2, CONFIG["topologies_2q"], "T5_two_qubit"), (3, CONFIG["topologies_3q"], "T6_three_qubit")):
-        rows, tt = [], {}
+        tt = {}
+        H = {(top, a): pick(runs, nq=nq, top=top, alloc=a) for top in tops for a in ("ibip", "sequential")}
+        SS = S20 if all(all(s in H[k] for s in S20) for k in H) else S5
         for top in tops:
             ent = {}
-            row = [TOP_NAME[top]]
             for a in ("ibip", "sequential"):
-                h = pick(runs, nq=nq, top=top, alloc=a)
-                if not all(s in h for s in S5):
-                    row.append("—")
-                    continue
-                acc = [m(h[s], "accuracy") for s in S5]
-                ent[a] = {"acc": float(np.mean(acc)), "sd": float(np.std(acc, ddof=1)),
-                          "auc": float(np.mean([m(h[s], "roc_auc") for s in S5]))}
+                h = H[(top, a)]
+                acc = [m(h[s], "accuracy") for s in SS]
+                ent[a] = {"acc": float(np.mean(acc)), "sd": float(np.std(acc, ddof=1)), "n": len(SS),
+                          "auc": float(np.mean([m(h[s], "roc_auc") for s in SS]))}
                 if all(s in h for s in CV42):
                     ent[a]["cv"] = float(np.mean([m(h[s], "accuracy") for s in CV42]))
-                row.append(ms(acc))
-            if "ibip" in ent and "sequential" in ent:
-                hi = pick(runs, nq=nq, top=top, alloc="ibip")
-                hs = pick(runs, nq=nq, top=top, alloc="sequential")
-                pr = paired([m(hi[s], "accuracy") for s in S5], [m(hs[s], "accuracy") for s in S5])
-                ent["p"] = pr["p_t"]
-                row += [f"{pr['diff']:+.2f}", fmtp(pr["p_t"]),
-                        f"{ent['ibip']['auc']:.4f} / {ent['sequential']['auc']:.4f}",
-                        f"{ent['ibip'].get('cv', np.nan):.2f} / {ent['sequential'].get('cv', np.nan):.2f}"]
+            pr = paired([m(H[(top, "ibip")][s], "accuracy") for s in SS], [m(H[(top, "sequential")][s], "accuracy") for s in SS])
+            ent["diff"], ent["p"] = pr["diff"], pr["p_t"]
             tt[top] = ent
-            rows.append(row)
+        adj = holm([tt[t]["p"] for t in tops])
+        for t, pa in zip(tops, adj):
+            tt[t]["p_holm"] = float(pa)
         for a in ("ibip", "sequential"):
-            hn = pick(runs, nq=nq, top="none", alloc=a)
-            for top in tops:
-                ht = pick(runs, nq=nq, top=top, alloc=a)
-                if top != "none" and all(s in ht for s in S5) and all(s in hn for s in S5):
-                    pr = paired([m(ht[s], "accuracy") for s in S5], [m(hn[s], "accuracy") for s in S5])
-                    tt[top].setdefault(a, {})["vs_none"] = {"diff": pr["diff"], "p": pr["p_t"]}
-        pd.DataFrame(rows).to_csv(os.path.join(TAB, f"{name}.csv"), index=False, header=False)
+            others = [t for t in tops if t != "none"]
+            ps = []
+            for top in others:
+                pr = paired([m(H[(top, a)][s], "accuracy") for s in SS], [m(H[("none", a)][s], "accuracy") for s in SS])
+                tt[top][a]["vs_none"] = {"diff": pr["diff"], "p": pr["p_t"]}
+                ps.append(pr["p_t"])
+            for top, pa in zip(others, holm(ps)):
+                tt[top][a]["vs_none"]["p_holm"] = float(pa)
         S[name] = tt
+        S[name + "_nseeds"] = len(SS)
 
     # ---------------- Table 7: classical baselines vs QIVC (5 seeds + CV42)
     cl = defaultdict(dict)
     for c in classical:
         cl[c["model"]][c["split"]] = c
     rows, t7 = [], {}
-    models = [("QIVC 3-qubit, sequential", by["sequential"]), ("QIVC 3-qubit, IBIP", by["ibip"])]
+    models = [("QIVC 3-qubit, sequential", by["sequential"]), ("QIVC 3-qubit, IBIP", by["ibip"]),
+              ("QIVC 3-qubit Independent, IBIP", pick(runs, top="none", alloc="ibip")),
+              ("QIVC 3-qubit Independent, sequential", pick(runs, top="none", alloc="sequential"))]
     models += [(k, v) for k, v in cl.items()]
     for name, h in models:
         if not all(s in h for s in S5):
@@ -326,6 +342,9 @@ def main():
         g = lambda k, ss=S5: [h[s]["metrics"][k] for s in ss]
         ent = {k: float(np.mean(g(k))) for k in ("accuracy", "sensitivity", "specificity", "f1", "roc_auc", "brier")}
         ent["sd_acc"] = float(np.std(g("accuracy"), ddof=1))
+        a20_ = [h[s]["metrics"]["accuracy"] for s in S20 if s in h]
+        ent["acc20"] = float(np.mean(a20_)) if len(a20_) == 20 else None
+        ent["sd20"] = float(np.std(a20_, ddof=1)) if len(a20_) == 20 else None
         cvacc = [h[s]["metrics"]["accuracy"] for s in CV42 if s in h]
         ent["cv"] = float(np.mean(cvacc)) if len(cvacc) == 5 else None
         t7[name] = ent
@@ -365,7 +384,7 @@ def main():
     for s in CONFIG["seeds20"]:
         Xtr, Xte, ytr, yte = prepare(splits[f"wdbc|hold|{s}"])
         from r2_pipeline import rank_key
-        for meth in ["xgboost"] + CONFIG["alt_rankers"]:
+        for meth in ["xgboost"] + CONFIG["alt_rankers"] + ["grouped_rf", "conditional_rf"]:
             k = rank_key(Xtr, ytr, meth, s)
             if k in cache:
                 rk_by[meth].append(cache[k]["ranked"])
@@ -378,7 +397,7 @@ def main():
     from src.ranking import evaluate_ranking_stability
     t10 = {}
     rows = []
-    for meth in ["xgboost"] + CONFIG["alt_rankers"]:
+    for meth in ["xgboost"] + CONFIG["alt_rankers"] + ["grouped_rf", "conditional_rf"]:
         if len(rk_by[meth]) < 2:
             continue
         st = evaluate_ranking_stability(rk_by[meth], top_k=10)
@@ -403,6 +422,44 @@ def main():
     pd.DataFrame(rows, columns=["Ranker", "Spearman rho (20 splits)", "Top-10 Jaccard", "IBIP acc 5 seeds", "IBIP AUC"]).to_csv(
         os.path.join(TAB, "T10_ranking.csv"), index=False)
     S["table10"] = t10
+
+
+    # ---------------- grouped / conditional importance (E10): 20 seeds + 5x5 CV, paired
+    e10 = {}
+    gi = pick(runs, alloc="ibip", ranker="grouped_rf")
+    gb = pick(runs, alloc="importance_blocked", ranker="grouped_rf")
+    ci_ = pick(runs, alloc="ibip", ranker="conditional_rf")
+    comps = {"grouped_ibip": gi, "grouped_blocked": gb, "conditional_ibip": ci_}
+    for nm, h in comps.items():
+        for lab, ss in (("20", S20), ("cv", CV)):
+            if all(s in h for s in ss):
+                e10[f"{nm}|{lab}"] = {"acc": float(np.mean([m(h[s], "accuracy") for s in ss])),
+                                     "sd": float(np.std([m(h[s], "accuracy") for s in ss], ddof=1)),
+                                     "auc": float(np.mean([m(h[s], "roc_auc") for s in ss]))}
+    pairs = [("grouped_ibip", gi, "default_ibip", by["ibip"]), ("grouped_ibip", gi, "sequential", by["sequential"]),
+             ("grouped_ibip", gi, "grouped_blocked", gb), ("conditional_ibip", ci_, "default_ibip", by["ibip"]),
+             ("conditional_ibip", ci_, "sequential", by["sequential"])]
+    for an, ha, bn, hb in pairs:
+        if all(s in ha for s in S20) and all(s in hb for s in S20):
+            pr = paired([m(ha[s], "accuracy") for s in S20], [m(hb[s], "accuracy") for s in S20])
+            e10[f"{an}_vs_{bn}|20"] = {"diff": pr["diff"], "p": pr["p_t"], "ci_lo": pr["ci_lo"], "ci_hi": pr["ci_hi"]}
+        if all(s in ha for s in CV) and all(s in hb for s in CV):
+            d = [m(ha[s], "accuracy") - m(hb[s], "accuracy") for s in CV]
+            e10[f"{an}_vs_{bn}|cv"] = {"diff": float(np.mean(d)), **corrected_resampled_t(d, N * 0.8, N * 0.2)}
+    # stability of the correlation clusters across the 20 training splits
+    from scipy.cluster.hierarchy import fcluster, linkage
+    from scipy.spatial.distance import squareform
+    from sklearn.metrics import adjusted_rand_score
+    labs = []
+    for s_ in CONFIG["seeds20"]:
+        Xtr, _, _, _ = prepare(splits[f"wdbc|hold|{s_}"])
+        rho = np.abs(stats.spearmanr(Xtr).correlation)
+        dist = np.clip(1 - rho, 0, None); np.fill_diagonal(dist, 0)
+        labs.append(fcluster(linkage(squareform(dist, checks=False), "average"), t=0.2, criterion="distance"))
+    aris = [adjusted_rand_score(labs[i], labs[j]) for i in range(20) for j in range(i + 1, 20)]
+    e10["clusters"] = {"n_clusters_min": int(min(len(set(l)) for l in labs)), "n_clusters_max": int(max(len(set(l)) for l in labs)),
+                       "mean_ari": float(np.mean(aris)), "min_ari": float(np.min(aris))}
+    S["e10"] = e10
 
     # ---------------- Table 11: optimizers, initialisation, sweep
     t11 = {}
@@ -435,16 +492,21 @@ def main():
             init[o] = {"n": len(h), "acc": float(np.mean(acc)), "sd": float(np.std(acc, ddof=1)),
                        "min": float(np.min(acc)), "max": float(np.max(acc)),
                        "auc": float(np.mean([m(r, "roc_auc") for r in h]))}
-    sweep = {}
-    for lr in CONFIG["sweep_lr"]:
-        for lam in CONFIG["sweep_lam"]:
-            h = pick(runs, splits=S5, alloc="sequential", dflt=False, opt="supergd", gm="exact", legacy=False,
-                     init=None, lr=lr, lam=lam)
-            if len(h) == 5:
-                acc = [m(h[s], "accuracy") for s in S5]
-                sweep[f"{lr}|{lam}"] = {"acc": float(np.mean(acc)), "sd": float(np.std(acc, ddof=1)),
-                                        "auc": float(np.mean([m(h[s], "roc_auc") for s in S5]))}
-    S["table11"] = {"optimizers": t11, "init": init, "sweep": sweep}
+    sweeps = {}
+    for a in ("sequential", "ibip"):
+        sweep = {}
+        for lr in CONFIG["sweep_lr"]:
+            for lam in CONFIG["sweep_lam"]:
+                h = pick(runs, splits=S5, alloc=a, dflt=False, opt="supergd", gm="exact", legacy=False,
+                         init=None, lr=lr, lam=lam)
+                if a == "ibip":
+                    h = {k: v for k, v in h.items() if v["ranker"] == "xgboost"}
+                if len(h) == 5:
+                    acc = [m(h[s], "accuracy") for s in S5]
+                    sweep[f"{lr}|{lam}"] = {"acc": float(np.mean(acc)), "sd": float(np.std(acc, ddof=1)),
+                                            "auc": float(np.mean([m(h[s], "roc_auc") for s in S5]))}
+        sweeps[a] = sweep
+    S["table11"] = {"optimizers": t11, "init": init, "sweep": sweeps["sequential"], "sweep_ibip": sweeps["ibip"]}
 
     # ---------------- Table 12: external datasets
     t12 = {}
@@ -458,11 +520,17 @@ def main():
             if not all(s in h for s in ss):
                 continue
             ent[a] = {k: [m(h[s], k) for s in ss] for k in ("accuracy", "sensitivity", "specificity", "roc_auc")}
+        for a in CONFIG["allocations"]:
+            h = pick(runs, alloc=a, split_prefix=ds, top="none")
+            if all(s in h for s in ss):
+                ent[f"{a}|none"] = {k: [m(h[s], k) for s in ss] for k in ("accuracy", "sensitivity", "specificity", "roc_auc")}
         for name in ("SVM (RBF)", "Logistic Regression"):
             if name in cl and all(s in cl[name] for s in ss):
                 ent[name] = {k: [cl[name][s]["metrics"][k] for s in ss] for k in ("accuracy", "sensitivity", "specificity", "roc_auc")}
         out = {k: {mm: {"mean": float(np.mean(v)), "sd": float(np.std(v, ddof=1))} for mm, v in d.items()} for k, d in ent.items()}
-        for a, b in (("ibip", "sequential"), ("ibip", "importance_blocked"), ("ibip", "random")):
+        for a, b in (("ibip", "sequential"), ("ibip", "importance_blocked"), ("ibip", "random"),
+                     ("ibip|none", "sequential|none"), ("ibip|none", "importance_blocked|none"), ("ibip|none", "random|none"),
+                     ("ibip", "ibip|none"), ("sequential", "sequential|none")):
             if a in ent and b in ent:
                 d = np.array(ent[a]["accuracy"]) - np.array(ent[b]["accuracy"])
                 out[f"{a}_vs_{b}"] = {"diff": float(d.mean()), **corrected_resampled_t(d, nd * 0.8, nd * 0.2)}
@@ -529,7 +597,8 @@ def make_figures(S, runs, by, S5, S20, CV):
             for off, a in ((-0.19, "ibip"), (0.19, "sequential")):
                 mu = [tt.get(t, {}).get(a, {}).get("acc", np.nan) for t in tops]
                 sd = [tt.get(t, {}).get(a, {}).get("sd", np.nan) for t in tops]
-                ci = np.array(sd) * stats.t.ppf(0.975, 4) / np.sqrt(5)
+                nn = S.get(key + "_nseeds", 5)
+                ci = np.array(sd) * stats.t.ppf(0.975, nn - 1) / np.sqrt(nn)
                 ax.bar(xs + off, mu, 0.36, yerr=ci, color=col[a], capsize=2, label=ALLOC_NAME[a],
                        error_kw={"lw": 0.8})
             ax.set_xticks(xs)
@@ -570,10 +639,10 @@ def make_figures(S, runs, by, S5, S20, CV):
         fig.savefig(os.path.join(FIG, "fig5_external.png"))
         plt.close(fig)
 
-    # Figure 6: convergence (a) training loss per optimizer, (b) lr x lambda sweep
+    # Figure 6: convergence (a) training loss per optimizer, (b, c) lr x lambda sweeps
     opt = S["table11"]["optimizers"]
     if opt:
-        fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.8), gridspec_kw={"width_ratios": [1.15, 1]})
+        fig, axes = plt.subplots(1, 3, figsize=(10.0, 3.0), gridspec_kw={"width_ratios": [1.2, 1, 1]})
         ax = axes[0]
         styles = {"SuperGD (exact, default)": ("#2a6f97", "-"), "SuperGD (R1 rule)": ("#2a6f97", ":"),
                   "SGD": ("#6a994e", "--"), "Adam": ("#c8553d", "-.")}
@@ -583,32 +652,29 @@ def make_figures(S, runs, by, S5, S20, CV):
                 continue
             mu, sd = np.array(e["train_loss_curve"]), np.array(e["train_loss_sd"])
             ep = np.arange(1, len(mu) + 1)
-            ax.plot(ep, mu, color=c, ls=ls, lw=1.4, label=lab)
+            ax.plot(ep, mu, color=c, ls=ls, lw=1.4, label=lab.replace(" (exact, default)", ", default").replace(" (R1 rule)", ", previous rule"))
             ax.fill_between(ep, mu - sd, mu + sd, color=c, alpha=0.10, lw=0)
-        ax.set_xlabel("Epoch")
-        ax.set_ylabel("Training BCE loss")
-        ax.set_yscale("log")
-        ax.set_title("(a) Training loss, sequential CNOT-Star (5 seeds)", fontsize=9)
-        ax.legend(frameon=False, fontsize=7.5)
-        ax.grid(alpha=0.3)
-        sw = S["table11"]["sweep"]
-        if sw:
+        ax.set_xlabel("Epoch"); ax.set_ylabel("Training BCE loss"); ax.set_yscale("log")
+        ax.set_title("(a) Training loss, sequential (5 seeds)", fontsize=9)
+        ax.legend(frameon=False, fontsize=7); ax.grid(alpha=0.3)
+        allv = [v["acc"] for k in ("sweep", "sweep_ibip") for v in S["table11"].get(k, {}).values()]
+        vmin, vmax = (min(allv), max(allv)) if allv else (0, 100)
+        for ax, key, ttl in ((axes[1], "sweep", "(b) Sequential"), (axes[2], "sweep_ibip", "(c) IBIP")):
+            sw = S["table11"].get(key, {})
+            if not sw:
+                ax.axis("off"); continue
             grid = np.array([[sw.get(f"{lr}|{lam}", {}).get("acc", np.nan) for lam in CONFIG["sweep_lam"]]
                              for lr in CONFIG["sweep_lr"]])
-            ax = axes[1]
-            im = ax.imshow(grid, cmap="viridis", aspect="auto", origin="lower")
+            im = ax.imshow(grid, cmap="viridis", aspect="auto", origin="lower", vmin=vmin, vmax=vmax)
             for i in range(grid.shape[0]):
                 for j in range(grid.shape[1]):
-                    ax.text(j, i, f"{grid[i, j]:.1f}", ha="center", va="center", fontsize=7,
-                            color="white" if grid[i, j] < np.nanmean(grid) else "black")
-            ax.set_xticks(range(len(CONFIG["sweep_lam"])))
-            ax.set_xticklabels(CONFIG["sweep_lam"])
-            ax.set_yticks(range(len(CONFIG["sweep_lr"])))
-            ax.set_yticklabels(CONFIG["sweep_lr"])
-            ax.set_xlabel("Interference strength λ")
-            ax.set_ylabel("Learning rate η")
-            ax.set_title("(b) Mean test accuracy (%), 5 seeds", fontsize=9)
-            fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
+                    ax.text(j, i, f"{grid[i, j]:.1f}", ha="center", va="center", fontsize=6.5,
+                            color="white" if grid[i, j] < (vmin + vmax) / 2 else "black")
+            ax.set_xticks(range(len(CONFIG["sweep_lam"]))); ax.set_xticklabels(CONFIG["sweep_lam"])
+            ax.set_yticks(range(len(CONFIG["sweep_lr"]))); ax.set_yticklabels(CONFIG["sweep_lr"])
+            ax.set_xlabel("Interference strength λ"); ax.set_ylabel("Learning rate η")
+            ax.set_title(f"{ttl}: mean test accuracy (%)", fontsize=9)
+        fig.colorbar(im, ax=axes[2], fraction=0.046, pad=0.04)
         fig.tight_layout()
         fig.savefig(os.path.join(FIG, "fig6_optimization.png"))
         plt.close(fig)
@@ -616,20 +682,20 @@ def make_figures(S, runs, by, S5, S20, CV):
     # Figure 7: ranking stability: top-10 frequency of the most frequent features per ranker
     t10 = S.get("table10", {})
     if "xgboost" in t10:
-        meths = [x for x in ["xgboost", "random_forest", "mutual_info", "anova_f", "rfe"] if x in t10]
+        meths = [x for x in ["xgboost", "random_forest", "mutual_info", "anova_f", "rfe", "grouped_rf", "conditional_rf"] if x in t10]
         freq = t10["xgboost"]["top10_freq"]
         feats = sorted(freq, key=lambda f: (-freq[f], t10["xgboost"]["mean_rank"][f]))[:14]
         M = np.array([[t10[mt]["top10_freq"].get(f, 0.0) for mt in meths] for f in feats]) * 100
-        fig, ax = plt.subplots(figsize=(5.2, 3.6))
+        fig, ax = plt.subplots(figsize=(7.2, 4.0))
         im = ax.imshow(M, cmap="Blues", vmin=0, vmax=100, aspect="auto")
         for i in range(M.shape[0]):
             for j in range(M.shape[1]):
                 ax.text(j, i, f"{M[i, j]:.0f}", ha="center", va="center", fontsize=7,
                         color="white" if M[i, j] > 60 else "black")
         names = {"xgboost": "XGBoost\n(OOF perm.)", "random_forest": "Random\nforest", "mutual_info": "Mutual\ninfo.",
-                 "anova_f": "ANOVA F", "rfe": "RFE"}
+                 "anova_f": "ANOVA F", "rfe": "RFE", "grouped_rf": "Grouped\n(OOF)", "conditional_rf": "Conditional\n(OOF)"}
         ax.set_xticks(range(len(meths)))
-        ax.set_xticklabels([names[x] for x in meths], fontsize=8)
+        ax.set_xticklabels([names[x] for x in meths], fontsize=7)
         ax.set_yticks(range(len(feats)))
         ax.set_yticklabels(feats, fontsize=8)
         ax.set_title("Top-10 membership across 20 training splits (%)", fontsize=9)

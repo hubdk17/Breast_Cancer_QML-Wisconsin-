@@ -1,1 +1,10 @@
-{"n_common": 192, "max_abs_prob_diff": 2.3092638912203256e-14}
+{
+ "n_pairs": 328,
+ "n_stable_lr": 303,
+ "max_diff_stable": 1.926431236753956e-12,
+ "acc_mismatch_stable": 0,
+ "n_lr01": 25,
+ "n_lr01_diverged": 18,
+ "acc_mismatch_lr01": 12,
+ "max_diff_lr01": 0.9731121161531585
+}

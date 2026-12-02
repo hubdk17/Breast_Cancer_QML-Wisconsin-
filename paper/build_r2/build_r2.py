@@ -101,7 +101,7 @@ def TAB(rows, widths, cap, left_cols=1):
         for ci, (cell, w) in enumerate(zip(row, widths)):
             shd = '<w:shd w:val="clear" w:color="auto" w:fill="D9D9D9"/>' if hdr else ''
             jc = '' if ci < left_cols else '<w:jc w:val="center"/>'
-            keep = '<w:keepNext/>'
+            keep = '<w:keepNext/>' if (len(rows) <= 6 or hdr or ri >= len(rows) - 2) else ''
             tr += (f'<w:tc><w:tcPr><w:tcW w:w="{w}" w:type="dxa"/>{shd}<w:tcMar><w:top w:w="50" w:type="dxa"/><w:left w:w="80" w:type="dxa"/>'
                    f'<w:bottom w:w="50" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tcMar></w:tcPr>'
                    f'<w:p><w:pPr>{keep}<w:spacing w:after="0"/>{jc}</w:pPr>{runs(cell, "<w:b/><w:bCs/>" if hdr else "", 18)}</w:p></w:tc>')
@@ -182,7 +182,7 @@ for num, txt in NEWREFS.items():
 back = back.replace("for language editing, as well as for manuscript reformatting and reference management as declared in the Materials and methods section. The tool was applied to enhance clarity and scholarly tone and to assist in restructuring the manuscript to the journal's required format,",
     "for language editing, for assistance in implementing and verifying the analysis code, for checking the manuscript against the released result files, and for manuscript reformatting and reference management. The study design, interpretation and scientific conclusions are the authors' own,")
 assert "implementing and verifying the analysis code" in back
-back = back.replace("No supplementary materials are associated with this manuscript. [Edit if applicable.]", "No supplementary materials are associated with this manuscript. Per-seed and per-fold results, including every paired difference and all test-set predictions, are available in the code repository.")
+back = back.replace("No supplementary materials are associated with this manuscript. [Edit if applicable.]", "Supplementary Material (Tables S1–S3, Figure S1) accompanies this article.")
 assert "[Edit if applicable.]" not in back
 
 parts.append(back)

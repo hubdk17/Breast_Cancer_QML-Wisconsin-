@@ -8,6 +8,7 @@ Reproducible code and results for the manuscript:
 - Manuscript (R2): `paper/IBIP_QVQC_WDBC_AcademiaTemplate_R2_clean.docx` / `.pdf`
 - Marked copy (changes vs. R1 in yellow): `paper/IBIP_QVQC_WDBC_AcademiaTemplate_R2_marked.docx` / `.pdf`
 - Response to the reviewer: `paper/response_to_reviewers_R2.docx` / `.pdf`
+- Supplementary Material: `paper/IBIP_QVQC_WDBC_Supplementary_R2.docx` / `.pdf`
 
 ## Reproducing every number in the R2 manuscript
 
@@ -16,13 +17,13 @@ All R2 tables, statistics and figures come from **one pipeline with one configur
 ```bash
 python experiments/r2_pipeline.py rankings     # needs xgboost; results/r2/rankings_cache.json (already committed)
 python experiments/r2_pipeline.py classical    # classical baselines -> results/r2/classical.jsonl
-python experiments/r2_pipeline.py runs -j 8    # 821 model fits, resumable -> results/r2/runs.jsonl (committed)
+python experiments/r2_pipeline.py runs -j 8    # 1746 model fits, resumable -> results/r2/runs.jsonl (committed)
 python experiments/r2_extras.py                # gradient check vs finite differences, model sizes, timings
 python experiments/r2_analyze.py               # -> results/r2/summary.json, results/r2/tables/, results/r2/figures/
 python experiments/r2_verify_independent.py    # recomputes the headline statistics from runs.jsonl independently
 ```
 
-On Windows, `run_r2.bat` runs the first three steps. The rankings are cached with a SHA-256 hash of the exact training data and settings, so the model fits can be re-run without XGBoost. `results/r2/runs.jsonl` stores every fit with its configuration, feature allocation, test-set predictions and training curves. As a check, 192 fits were run on a Windows and a Linux machine; all accuracies were identical and probabilities agreed to 2.3 × 10⁻¹⁴ (`results/r2/crosscheck.json`, `runs_cloud_crosscheck.jsonl`).
+On Windows, `run_r2.bat` runs the first three steps. The rankings are cached with a SHA-256 hash of the exact training data and settings, so the model fits can be re-run without XGBoost. `results/r2/runs.jsonl` stores every fit with its configuration, feature allocation, test-set predictions and training curves. As a check, 328 fits were run on a Windows and a Linux machine (`results/r2/crosscheck.json`, `runs_cloud_*.jsonl`): for all 303 fits with learning rate ≤ 0.03 the accuracies were identical and probabilities agreed to 1.9e-12; at the unstable learning rate 0.1, rounding differences grow during training, so those fits are reproducible only on the same platform.
 
 Older result folders (`results/tables/`, `results/statistical_rigor/`, `results/ranking_rigor/`, `results/optimizer_ablation/`, `results/complexity/`) belong to earlier versions and are superseded by `results/r2/`. The R1 training rule is kept as `QuantumInspiredClassifier(..., legacy_r1=True, grad_mode="approx")`; with it, the R1 scripts reproduce the R1 sequential-allocation results exactly (R1 IBIP rows depended on a multithreaded, non-deterministic ranking and cannot be reproduced bit-for-bit).
 
