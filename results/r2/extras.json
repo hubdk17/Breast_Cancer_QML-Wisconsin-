@@ -1,0 +1,142 @@
+{
+ "platform": "Linux-6.18.44-fc-v1098-x86_64-with-glibc2.39",
+ "processor": "x86_64",
+ "python": "3.13.18",
+ "gradient_check": {
+  "epsilon": 1e-06,
+  "samples": 10,
+  "configs": {
+   "3q_cnot_star": {
+    "n_params": 40,
+    "at_init": {
+     "exact": {
+      "max_abs_error": 2.2428460477730283e-10,
+      "mean_cosine": 1.0,
+      "min_cosine": 0.9999999999999997
+     },
+     "approx": {
+      "max_abs_error": 0.14869365326697287,
+      "mean_cosine": 0.9608666744696256,
+      "min_cosine": 0.9046094034635495
+     }
+    },
+    "after_5_epochs": {
+     "exact": {
+      "max_abs_error": 2.128283382862861e-10,
+      "mean_cosine": 1.0,
+      "min_cosine": 0.9999999999999999
+     },
+     "approx": {
+      "max_abs_error": 0.30007135863422657,
+      "mean_cosine": 0.7521821283156762,
+      "min_cosine": 0.7332540240157548
+     }
+    }
+   },
+   "3q_full_mesh": {
+    "n_params": 40,
+    "at_init": {
+     "exact": {
+      "max_abs_error": 1.8844368792725157e-10,
+      "mean_cosine": 1.0,
+      "min_cosine": 0.9999999999999996
+     },
+     "approx": {
+      "max_abs_error": 0.18439160488875656,
+      "mean_cosine": 0.9665565981403075,
+      "min_cosine": 0.9253368408070586
+     }
+    },
+    "after_5_epochs": {
+     "exact": {
+      "max_abs_error": 2.1648118020412e-10,
+      "mean_cosine": 1.0,
+      "min_cosine": 0.9999999999999998
+     },
+     "approx": {
+      "max_abs_error": 0.36321569506183615,
+      "mean_cosine": 0.7965250192116372,
+      "min_cosine": 0.7142486947572121
+     }
+    }
+   },
+   "2q_cnot01": {
+    "n_params": 37,
+    "at_init": {
+     "exact": {
+      "max_abs_error": 2.1410451883641102e-10,
+      "mean_cosine": 1.0,
+      "min_cosine": 0.9999999999999997
+     },
+     "approx": {
+      "max_abs_error": 0.056504160015385455,
+      "mean_cosine": 0.9965501926094286,
+      "min_cosine": 0.9909977977739957
+     }
+    },
+    "after_5_epochs": {
+     "exact": {
+      "max_abs_error": 2.3274177550491881e-10,
+      "mean_cosine": 1.0,
+      "min_cosine": 0.9999999999999998
+     },
+     "approx": {
+      "max_abs_error": 0.31177957546273427,
+      "mean_cosine": 0.824814496223448,
+      "min_cosine": 0.772257542650183
+     }
+    }
+   }
+  }
+ },
+ "supergd_lambda0_equals_sgd": true,
+ "model_sizes": {
+  "QIVC 2-qubit": {
+   "stored_values": 37,
+   "one_epoch_seconds": 0.2894025750001674,
+   "latency_us_median": 45.49200002657017,
+   "latency_us_p90": 62.47419987630568
+  },
+  "QIVC 3-qubit": {
+   "stored_values": 40,
+   "one_epoch_seconds": 0.6822800859999916,
+   "latency_us_median": 78.46400012567756,
+   "latency_us_p90": 107.409100564837
+  },
+  "SVM (RBF)": {
+   "stored_values": 3008,
+   "note": "97 support vectors",
+   "fit_seconds": 0.012317759000325168,
+   "latency_us_median": 93.14399994764244,
+   "latency_us_p90": 120.6868996632693
+  },
+  "SVM (Linear)": {
+   "stored_values": 993,
+   "note": "32 support vectors",
+   "fit_seconds": 0.008733656000003975,
+   "latency_us_median": 87.42350019019796,
+   "latency_us_p90": 117.58360014937355
+  },
+  "Logistic Regression": {
+   "stored_values": 31,
+   "note": "weights + bias",
+   "fit_seconds": 0.003070383000704169,
+   "latency_us_median": 88.64350002113497,
+   "latency_us_p90": 126.1123000404041
+  },
+  "Ridge Classifier": {
+   "stored_values": 31,
+   "note": "weights + bias",
+   "fit_seconds": 0.002289080999616999,
+   "latency_us_median": 84.97250018990599,
+   "latency_us_p90": 127.51389995173669
+  },
+  "Random Forest": {
+   "stored_values": 2880,
+   "note": "2880 tree nodes",
+   "fit_seconds": 0.1474068689994965,
+   "latency_us_median": 4989.272000329947,
+   "latency_us_p90": 5484.98530033612
+  }
+ }
+}

@@ -12,8 +12,10 @@ uneven divisibility, e.g. 13 features across 3 qubits -> 5, 4, 4).
 """
 
 import numpy as np
-import numpy as np
-import xgboost as xgb
+try:
+    import xgboost as xgb
+except ImportError:  # XGBoost is needed only for the XGBoost rankers
+    xgb = None
 from scipy.stats import spearmanr
 from sklearn.inspection import permutation_importance
 from sklearn.ensemble import RandomForestClassifier

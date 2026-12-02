@@ -1,0 +1,9 @@
+Model,TP,FN,FP,TN
+"QIVC 3-qubit, sequential",201,9,6,354
+"QIVC 3-qubit, IBIP",194,16,8,352
+SVM (RBF),200,10,3,357
+SVM (Linear),197,13,4,356
+Logistic Regression,199,11,3,357
+Ridge Classifier,182,28,2,358
+Random Forest,194,16,13,347
+XGBoost,200,10,8,352

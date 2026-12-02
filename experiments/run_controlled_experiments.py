@@ -44,14 +44,14 @@ def run_suite(n_qubits, topologies, suite_name, epochs=50, lr=0.01, lam=0.5):
         X_tr, X_te, y_tr, y_te, _ = get_train_test_data(X, y, test_size=0.2, random_state=seed)
         
         # Rank features strictly on training split
-        ranked_idx, _, _, _ = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=seed, n_repeats=10)
+        ranked_idx = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=seed, n_repeats=10, use_oof=False)[0]
         
         alloc_ibip = get_feature_allocation(30, n_qubits, "ibip", ranked_idx)
         alloc_seq = get_feature_allocation(30, n_qubits, "sequential")
         
         for top in topologies:
             for alloc_name, alloc in [("IBIP", alloc_ibip), ("Sequential", alloc_seq)]:
-                model = QuantumInspiredClassifier(
+                model = QuantumInspiredClassifier(legacy_r1=True, grad_mode="approx", 
                     n_qubits=n_qubits,
                     topology=top,
                     feature_indices=alloc,
@@ -157,13 +157,13 @@ def run_cross_validation_suite(n_qubits, topologies, suite_name, n_splits=5, epo
         X_te = scaler.transform(X[te_idx])
         y_tr, y_te = y[tr_idx], y[te_idx]
         
-        ranked_idx, _, _, _ = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=42, n_repeats=10)
+        ranked_idx = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=42, n_repeats=10, use_oof=False)[0]
         alloc_ibip = get_feature_allocation(30, n_qubits, "ibip", ranked_idx)
         alloc_seq = get_feature_allocation(30, n_qubits, "sequential")
         
         for top in topologies:
             for alloc_name, alloc in [("IBIP", alloc_ibip), ("Sequential", alloc_seq)]:
-                model = QuantumInspiredClassifier(
+                model = QuantumInspiredClassifier(legacy_r1=True, grad_mode="approx", 
                     n_qubits=n_qubits,
                     topology=top,
                     feature_indices=alloc,

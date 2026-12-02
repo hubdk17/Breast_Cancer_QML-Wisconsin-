@@ -10,7 +10,10 @@ import pandas as pd
 from sklearn.svm import SVC
 from sklearn.linear_model import RidgeClassifier, LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
-import xgboost as xgb
+try:
+    import xgboost as xgb
+except ImportError:  # XGBoost baseline is skipped when the package is absent
+    xgb = None
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.metrics import (
     accuracy_score, precision_score, recall_score, f1_score,
@@ -25,15 +28,16 @@ def get_classical_models(random_state=42):
     models = {
         "SVM (RBF)": SVC(C=1.0, kernel="rbf", probability=True, random_state=random_state),
         "SVM (Linear)": SVC(C=1.0, kernel="linear", probability=True, random_state=random_state),
-        "XGBoost": xgb.XGBClassifier(
-            n_estimators=100, max_depth=3, learning_rate=0.1,
-            subsample=0.8, colsample_bytree=0.8, eval_metric="logloss",
-            random_state=random_state, n_jobs=-1
-        ),
         "Ridge Classifier": RidgeClassifier(alpha=1.0, random_state=random_state),
         "Logistic Regression": LogisticRegression(C=1.0, max_iter=1000, random_state=random_state),
         "Random Forest": RandomForestClassifier(n_estimators=100, max_depth=5, random_state=random_state, n_jobs=-1)
     }
+    if xgb is not None:
+        models["XGBoost"] = xgb.XGBClassifier(
+            n_estimators=100, max_depth=3, learning_rate=0.1,
+            subsample=0.8, colsample_bytree=0.8, eval_metric="logloss",
+            random_state=random_state, n_jobs=-1
+        )
     return models
 
 def evaluate_predictions(y_true, y_pred, y_prob=None, positive_label=0):
