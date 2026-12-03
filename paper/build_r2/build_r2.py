@@ -142,7 +142,7 @@ if not dav_old:
     raise SystemExit('data availability text not found')
 back = back.replace(dav_old.group(0),
     esc('The WDBC [24], Parkinson\'s disease [25] and Cleveland heart disease [26] datasets are publicly available '
-        'from the UCI Machine Learning Repository. The complete source code, fixed seeds, the cached feature rankings, every model fit (with test-set predictions) and the scripts that regenerate every table and figure of this article (experiments/r2_pipeline.py and experiments/r2_analyze.py) are available at https://github.com/hubdk17/Breast_Cancer_QML-Wisconsin-.'))
+        'from the UCI Machine Learning Repository. The complete source code and scripts are available at https://github.com/hubdk17/Breast_Cancer_QML-Wisconsin-.'))
 back = back.replace('Not applicable. This study did not involve human or animal participants; it used the publicly available, de-identified Wisconsin Diagnostic Breast Cancer dataset.',
     'Not applicable. This study did not involve human or animal participants; it used publicly available, de-identified datasets.')
 # references 25, 26 appended after ref 24
