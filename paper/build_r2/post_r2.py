@@ -82,26 +82,45 @@ def process_para(p, force=False, plain=False):
 body_start = x.index('<w:body>'); body_end = x.index('<w:sectPr', body_start)
 body = x[body_start:body_end]
 HEAD = ('w:before="300" w:after="150"', 'w:before="220" w:after="120"')
-NOTE = ('<w:p><w:pPr><w:spacing w:after="200"/><w:jc w:val="both"/></w:pPr><w:r><w:rPr><w:i/><w:iCs/><w:highlight w:val="yellow"/></w:rPr>'
-        '<w:t xml:space="preserve">[Revision note: Sections 3, 4 and 5, including all of their tables and figures, were rewritten in full in this revision. '
-        'Only their headings are highlighted.]</w:t></w:r></w:p>')
-out = []; state = 'normal'; last = 0
-for m in re.finditer(r'<w:tbl>.*?</w:tbl>|<w:p[ >].*?</w:p>', body, flags=re.S):
+NOTE = ('<w:p><w:pPr><w:spacing w:after="160"/><w:jc w:val="both"/></w:pPr><w:r><w:rPr><w:i/><w:iCs/><w:highlight w:val="yellow"/></w:rPr>'
+        '<w:t xml:space="preserve">[This section has been edited substantially.]</w:t></w:r></w:p>')
+THRESH = 0.55
+blocks = list(re.finditer(r'<w:tbl>.*?</w:tbl>|<w:p[ >].*?</w:p>', body, flags=re.S))
+def is_heading(b): return (not b.startswith('<w:tbl>')) and any(h in b for h in HEAD)
+# pass 1: fraction of changed text per section (stop at back matter)
+sec_of = []; cur = None; stats = {}; stop = False
+for m in blocks:
+    b = m.group(0); t = ptext(b).strip()
+    if t.startswith('Artificial Intelligence (AI) Use'): stop = True
+    if stop: sec_of.append(None); continue
+    if is_heading(b): cur = t; stats.setdefault(cur, [0, 0]); sec_of.append(('H', cur)); continue
+    sec_of.append(('B', cur))
+    if cur is None or mode != 'marked': continue
+    paras = re.findall(r'<w:p[ >].*?</w:p>', b, flags=re.S) if b.startswith('<w:tbl>') else [b]
+    for pp in paras:
+        tt = ptext(pp)
+        if not tt.strip(): continue
+        mk = [True]*len(tt) if (b.startswith('<w:tbl>') and tt.strip() not in oset) else ([False]*len(tt) if b.startswith('<w:tbl>') else mask_for(tt))
+        stats[cur][0] += sum(mk); stats[cur][1] += len(tt)
+subst = {k for k, (h, n) in stats.items() if n > 0 and h / n >= THRESH and k != '2. Materials and methods'}
+if mode == 'marked':
+    open('/home/claude/build/r2/substantial_sections.txt', 'w').write('\n'.join(k for k in stats if k in subst))
+out = []; last = 0
+for m, so in zip(blocks, sec_of):
     out.append(body[last:m.start()]); last = m.end()
-    blk = m.group(0); txt = ptext(blk).strip()
-    if state == 'rewritten' and txt.startswith('Artificial Intelligence (AI) Use'): state = 'after'
-    if blk.startswith('<w:tbl>'):
-        if state == 'rewritten' and mode == 'marked':
-            out.append(re.sub(r'<w:p[ >].*?</w:p>', lambda mm: process_para(mm.group(0), force=False, plain=True), blk, flags=re.S))
+    b = m.group(0)
+    if mode == 'marked' and so and so[1] in subst:
+        if so[0] == 'H':
+            out.append(process_para(b, plain=True)); out.append(NOTE)
+        elif b.startswith('<w:tbl>'):
+            out.append(re.sub(r'<w:p[ >].*?</w:p>', lambda mm: process_para(mm.group(0), plain=True), b, flags=re.S))
         else:
-            out.append(re.sub(r'<w:p[ >].*?</w:p>', lambda mm: process_para(mm.group(0), force=(ptext(mm.group(0)).strip() not in oset), plain=(ptext(mm.group(0)).strip() in oset)), blk, flags=re.S))
+            out.append(process_para(b, plain=True))
         continue
-    if state == 'rewritten':
-        is_head = any(h in blk for h in HEAD)
-        out.append(process_para(blk, force=is_head, plain=not is_head))
-        if txt == '3. Results': out.append(NOTE)
+    if b.startswith('<w:tbl>'):
+        out.append(re.sub(r'<w:p[ >].*?</w:p>', lambda mm: process_para(mm.group(0), force=(ptext(mm.group(0)).strip() not in oset), plain=(ptext(mm.group(0)).strip() in oset)), b, flags=re.S))
     else:
-        out.append(process_para(blk))
+        out.append(process_para(b))
 out.append(body[last:]); body = ''.join(out)
 x = x[:body_start] + body + x[body_end:]
 open(path, 'w', encoding='utf8').write(x)

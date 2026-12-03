@@ -6,7 +6,7 @@
 
 Dear Reviewer,
 
-Thank you for this second careful review. Your comments led us to rebuild the experimental pipeline rather than add analyses on top of the old one. Below we answer each comment and point to where the change appears; page numbers refer to the clean revised manuscript, and changes are highlighted in yellow in the marked copy.
+Thank you for this second careful review. Your comments led us to rebuild the experimental pipeline rather than add analyses on top of the old one. Below we answer each comment and point to where the change appears; page numbers refer to the clean revised manuscript. In the marked copy, sections that were rewritten substantially carry the note "[This section has been edited substantially.]" under their headings, and smaller changes elsewhere are highlighted in yellow.
 
 **A change that affects several answers.** To address Comments 3, 4 and 8 together, every number in the manuscript was regenerated with one deterministic pipeline: the feature ranking is computed out of fold within each training partition and runs single-threaded, the gradients are exact parameter-shift gradients on the expectation values, and every comparison uses matched splits. The pipeline produced 1746 model fits plus the classical baselines, and every table and figure is computed from the stored fits by a single script (Section 2.10, p. 9). As a reproducibility check, 328 fits were run independently on two machines with different operating systems. For all 303 fits with learning rates up to 0.03, which include every configuration of the main analyses, accuracies were identical and predicted probabilities differed by at most 1.9 × 10⁻¹². Only at the unstable learning rate η = 0.1 did rounding differences grow during training (18 of 25 fits); the manuscript states this.
 
@@ -73,7 +73,7 @@ Together these state when balancing should help (relative to allocations that co
 
 - Subject identifiers were extracted from the recording names (32 identifiers: 24 patients, 8 controls, 6–7 recordings each; we note that the dataset description lists 31 individuals).
 - All Parkinson's results use stratified group 5-fold cross-validation, repeated five times, with the subject as the group; no subject appears in both training and test folds (verified for every fold).
-- Removing the leakage made the task considerably harder: QIVC accuracy fell to 72.8–77.9%, specificity was 40–50% for all models, and the RBF-SVM's higher accuracy (82.9%) came largely from predicting the majority class (ROC-AUC 0.683). No allocation difference was significant with either the CNOT-Star or the uncoupled circuit, and we state that this dataset cannot discriminate between allocations. The earlier Parkinson's conclusion has been withdrawn.
+- Removing the leakage made the task considerably harder: QIVC accuracy fell to 72.8–77.9%, no model exceeded 53% specificity, and the RBF-SVM's higher accuracy (82.9%) came largely from predicting the majority class (ROC-AUC 0.683). No allocation difference was significant with either the CNOT-Star or the uncoupled circuit, and we state that this dataset cannot discriminate between allocations. The earlier Parkinson's conclusion has been withdrawn.
 
 ### Comment 7
 > *Cleveland heart disease dataset: the six missing values were imputed using medians calculated on the complete dataset before splitting.*

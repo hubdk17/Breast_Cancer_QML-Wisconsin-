@@ -57,11 +57,12 @@ def _sig_list(items, key='p_holm'):
 _t2, _t3 = S['T5_two_qubit'], S['T6_three_qubit']
 _s2 = _sig_list([(TOP_NAME_[t], _t2[t][a]['vs_none']) for t in _t2 if t != 'none' for a in ('ibip', 'sequential')])
 _s2d = [(TOP_NAME_[t], a, _t2[t][a]['vs_none']) for t in _t2 if t != 'none' for a in ('ibip', 'sequential') if _t2[t][a]['vs_none']['p_holm'] < 0.05]
+WORD = {1:'one',2:'two',3:'three',4:'four',5:'five',6:'six',7:'seven'}
 TWOQ_VS_NONE = ("no layer differed significantly from Independent after Holm adjustment" if not _s2d else
-                "after Holm adjustment, " + "; ".join(f"{nm} was {abs(e['diff']):.2f} points {'less' if e['diff'] < 0 else 'more'} accurate than Independent under {'IBIP' if a == 'ibip' else 'sequential allocation'} ({pv(e['p_holm'])})" for nm, a, e in _s2d) + ", and no other difference was significant")
+                "after Holm adjustment, " + _and([f"{nm.replace(' (Q0 → Q1)', '')} ({sg(e['diff'])} points, {pv(e['p_holm'])})" for nm, a, e in _s2d]) + " were less accurate than Independent under IBIP, and no other difference was significant" if all(a == 'ibip' and e['diff'] < 0 for nm, a, e in _s2d) else "after Holm adjustment, " + "; ".join(f"{nm} was {abs(e['diff']):.2f} points {'less' if e['diff'] < 0 else 'more'} accurate than Independent under {'IBIP' if a == 'ibip' else 'sequential allocation'} ({pv(e['p_holm'])})" for nm, a, e in _s2d) + ", and no other difference was significant")
 _nb2 = sum(1 for t in _t2 if _t2[t]['diff'] > 0)
 _sa2 = [TOP_NAME_[t] for t in _t2 if _t2[t]['p_holm'] < 0.05]
-TWOQ_ALLOC = (f"IBIP was numerically more accurate than sequential allocation for {_nb2} of the five layers"
+TWOQ_ALLOC = (f"IBIP was numerically more accurate than sequential allocation for {WORD[_nb2]} of the five layers"
               + (", but no paired difference was significant after Holm adjustment." if not _sa2 else
                  f"; the difference was significant after Holm adjustment for {', '.join(_sa2)}."))
 _s3 = _sig_list([(TOP_NAME_[t], _t3[t][a]['vs_none']) for t in _t3 if t not in ('none', 'cnot_ring') for a in ('ibip', 'sequential')])
@@ -69,7 +70,7 @@ THREEQ_VS_NONE = ("none of these differences was significant after Holm adjustme
                   "after Holm adjustment, only " + _and(sorted(set(_s3))) + " differed significantly.")
 _ns3 = sum(1 for t in _t3 if _t3[t]['diff'] < 0)
 _sa3 = [TOP_NAME_[t] for t in _t3 if _t3[t]['p_holm'] < 0.05]
-THREEQ_ALLOC = (f"Sequential allocation was numerically more accurate than IBIP for {_ns3} of the seven topologies"
+THREEQ_ALLOC = (f"Sequential allocation was numerically more accurate than IBIP for {WORD[_ns3]} of the seven topologies"
                 + (", but no paired difference was significant after Holm adjustment, in line with Section 3.1." if not _sa3 else
                    f"; after Holm adjustment the difference was significant for {', '.join(_sa3)}."))
 def _ext(ds):
@@ -239,7 +240,7 @@ t2 = T5
 NS = S['T6_three_qubit_nseeds']
 ib2 = [t2[t]['ibip']['acc'] for t in t2]; sq2 = [t2[t]['sequential']['acc'] for t in t2]
 v2 = [t2[t][a]['vs_none'] for t in t2 if t != 'none' for a in ('ibip', 'sequential')]
-P(f"With two qubits (15–15 allocation, {NS} seeds), the five interaction layers reached {min(ib2):.2f}%–{max(ib2):.2f}% under IBIP and {min(sq2):.2f}%–{max(sq2):.2f}% under sequential allocation; {TWOQ_VS_NONE}. {TWOQ_ALLOC} The 15–15 sequential split does not follow the three feature families (Table 1). iSWAP, which had collapsed in the original submission because of an implementation error, performed like the other exchange gates.")
+P(f"With two qubits (15–15 allocation, {NS} seeds), the five interaction layers reached {min(ib2):.2f}%–{max(ib2):.2f}% under IBIP and {min(sq2):.2f}%–{max(sq2):.2f}% under sequential allocation; {TWOQ_VS_NONE}. {TWOQ_ALLOC} The 15–15 sequential split does not follow the three feature families (Table 1). iSWAP, which had collapsed in the original submission because of an implementation error, now trained normally ({_t2['iswap']['ibip']['acc']:.2f}% under IBIP and {_t2['iswap']['sequential']['acc']:.2f}% under sequential allocation, within one point of the other exchange gates).")
 def hp(e): return f"{pvt(e['p'])} / {pvt(e['p_holm'])}"
 
 t3 = T6
@@ -288,7 +289,7 @@ def thr(k, t): v = T9[k][t]; return f"{v['sens']:.1f} / {v['spec']:.1f} ({v['mis
 
 H2("3.7 Secondary Evaluation on External Datasets")
 def ex(d, a, k='accuracy'): return d[a][k]['mean']
-P(f"Table 9 and Figure 6 report the external datasets, evaluated with 5 × 5 cross-validation. With subject-grouped folds, the Parkinson's task became considerably harder than in the previous version, where recordings of the same subject could appear in both training and test sets: accuracies fell to {min(ex(park, a) for a in ('ibip', 'sequential', 'random', 'importance_blocked')):.1f}%–{max(ex(park, a) for a in ('ibip', 'sequential', 'random', 'importance_blocked')):.1f}% for the QIVC, and specificity was only 40–50% for every model, because only eight control subjects are available. The RBF-SVM achieved the highest accuracy ({ex(park, 'SVM (RBF)'):.1f}%) mainly by predicting the majority class (specificity {ex(park, 'SVM (RBF)', 'specificity'):.1f}%, ROC-AUC {ex(park, 'SVM (RBF)', 'roc_auc'):.3f}); sequential QIVC and logistic regression had the highest ROC-AUC ({ex(park, 'sequential', 'roc_auc'):.3f} and {ex(park, 'Logistic Regression', 'roc_auc'):.3f}). No allocation difference was significant (IBIP − sequential {sg(park['ibip_vs_sequential']['diff'])} points, corrected {pv(park['ibip_vs_sequential']['p'])}), and the corrected confidence intervals span more than ±10 points, so this dataset cannot discriminate between allocations.")
+P(f"Table 9 and Figure 6 report the external datasets, evaluated with 5 × 5 cross-validation. With subject-grouped folds, the Parkinson's task became considerably harder than in the previous version, where recordings of the same subject could appear in both training and test sets: accuracies fell to {min(ex(park, a) for a in ('ibip', 'sequential', 'random', 'importance_blocked')):.1f}%–{max(ex(park, a) for a in ('ibip', 'sequential', 'random', 'importance_blocked')):.1f}% for the QIVC, and no model, with either circuit, exceeded 53% specificity, because only eight control subjects are available. The RBF-SVM achieved the highest accuracy ({ex(park, 'SVM (RBF)'):.1f}%) mainly by predicting the majority class (specificity {ex(park, 'SVM (RBF)', 'specificity'):.1f}%, ROC-AUC {ex(park, 'SVM (RBF)', 'roc_auc'):.3f}); sequential QIVC and logistic regression had the highest ROC-AUC ({ex(park, 'sequential', 'roc_auc'):.3f} and {ex(park, 'Logistic Regression', 'roc_auc'):.3f}). No allocation difference was significant (IBIP − sequential {sg(park['ibip_vs_sequential']['diff'])} points, corrected {pv(park['ibip_vs_sequential']['p'])}), and the corrected confidence intervals span more than ±10 points, so this dataset cannot discriminate between allocations.")
 P(f"On heart disease, with imputation fitted inside each training partition, IBIP was {heart['ibip_vs_importance_blocked']['diff']:.2f} points more accurate than importance-blocking (corrected {pv(heart['ibip_vs_importance_blocked']['p'])}) and within one point of sequential ({sg(heart['ibip_vs_sequential']['diff'])}, {pv(heart['ibip_vs_sequential']['p'])}) and random allocation ({sg(heart['ibip_vs_random']['diff'])}, {pv(heart['ibip_vs_random']['p'])}). With CNOT-Star, importance-blocking was the least accurate allocation on both WDBC and heart disease, and its ROC-AUC on heart disease was clearly lower ({ex(heart, 'importance_blocked', 'roc_auc'):.3f} vs. {ex(heart, 'ibip', 'roc_auc'):.3f}). Logistic regression and the RBF-SVM were the most accurate models on heart disease ({ex(heart, 'Logistic Regression'):.1f}% and {ex(heart, 'SVM (RBF)'):.1f}%).")
 P(f"Repeating both evaluations with the uncoupled Independent circuit (last column of Table 9) {EXT_IND}")
 def erow(ds_lab, d, a, nm, cmp=None):
