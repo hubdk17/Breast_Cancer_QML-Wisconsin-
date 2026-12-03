@@ -182,7 +182,7 @@ for num, txt in NEWREFS.items():
 back = back.replace("for language editing, as well as for manuscript reformatting and reference management as declared in the Materials and methods section. The tool was applied to enhance clarity and scholarly tone and to assist in restructuring the manuscript to the journal's required format,",
     "for language editing, for assistance in implementing and verifying the analysis code, for checking the manuscript against the released result files, and for manuscript reformatting and reference management. The study design, interpretation and scientific conclusions are the authors' own,")
 assert "implementing and verifying the analysis code" in back
-back = back.replace("No supplementary materials are associated with this manuscript. [Edit if applicable.]", "Supplementary Material (Tables S1–S3, Figure S1) accompanies this article.")
+back = back.replace("No supplementary materials are associated with this manuscript. [Edit if applicable.]", "Not applicable.")
 assert "[Edit if applicable.]" not in back
 
 parts.append(back)

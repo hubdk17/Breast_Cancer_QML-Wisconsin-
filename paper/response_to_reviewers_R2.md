@@ -6,7 +6,7 @@
 
 Dear Reviewer,
 
-Thank you for this second careful review. Your comments led us to rebuild the experimental pipeline rather than add analyses on top of the old one. Below we answer each comment and point to where the change appears; page numbers refer to the clean revised manuscript, changes are highlighted in yellow in the marked copy, and Tables S1–S3 and Figure S1 are in the new Supplementary Material.
+Thank you for this second careful review. Your comments led us to rebuild the experimental pipeline rather than add analyses on top of the old one. Below we answer each comment and point to where the change appears; page numbers refer to the clean revised manuscript, and changes are highlighted in yellow in the marked copy.
 
 **A change that affects several answers.** To address Comments 3, 4 and 8 together, every number in the manuscript was regenerated with one deterministic pipeline: the feature ranking is computed out of fold within each training partition and runs single-threaded, the gradients are exact parameter-shift gradients on the expectation values, and every comparison uses matched splits. The pipeline produced 1746 model fits plus the classical baselines, and every table and figure is computed from the stored fits by a single script (Section 2.10, p. 9). As a reproducibility check, 328 fits were run independently on two machines with different operating systems. For all 303 fits with learning rates up to 0.03, which include every configuration of the main analyses, accuracies were identical and predicted probabilities differed by at most 1.9 × 10⁻¹². Only at the unstable learning rate η = 0.1 did rounding differences grow during training (18 of 25 fits); the manuscript states this.
 
@@ -39,11 +39,11 @@ Together these state when balancing should help (relative to allocations that co
 ### Comment 3
 > *Feature ranking: out-of-fold or validation-based importance; stability across seeds; top-k frequency; alternative importance measures; deterministic execution.*
 
-**Response.** All five suggestions were implemented (Sections 2.2, p. 4, and 3.3, pp. 11–12; Table 5; Figure S1), and we went further by adding two measures designed for correlated features.
+**Response.** All five suggestions were implemented (Sections 2.2, p. 4, and 3.3, pp. 11–12; Table 5), and we went further by adding two measures designed for correlated features.
 
 1. **Out-of-fold importance.** Within each training partition, XGBoost is fitted on four inner folds and each feature is permuted 20 times in the held-out inner fold; importances are averaged over five inner folds. The test partition is never used. This ranking feeds every IBIP and importance-blocked model.
 2. **Stability.** Across the 20 training splits, the mean pairwise Spearman correlation of the rank vectors was 0.367 (top-10 Jaccard 0.477). With the training split fixed and only the random state varied, the values were similar (ρ = 0.336), so the instability comes mainly from the estimator, which spreads importance unpredictably among WDBC's near-collinear features.
-3. **Top-10 frequency.** Figure S1 shows, for seven measures, how often each feature appeared in the top 10. Under XGBoost the stable core was worst concave points (100%), worst texture (100%), worst area (95%), mean texture (90%), worst radius (85%).
+3. **Top-10 frequency.** We computed, for seven measures, how often each feature appeared in the top 10 across the 20 splits (Section 3.3). Under XGBoost the stable core was worst concave points (100%), worst texture (100%), worst area (95%), mean texture (90%), worst radius (85%).
 4. **Alternative and correlation-aware measures.** IBIP was rerun with eight measures (Table 5). Two of them are new and address correlated features: a **grouped** out-of-fold permutation importance, which clusters features with |ρ| ≥ 0.8 and permutes each cluster jointly, and a **conditional** out-of-fold permutation importance, which permutes each feature only within strata of its correlated partners. The grouped ranking was far more stable than the XGBoost ranking (ρ = 0.845 vs. 0.367); the conditional ranking was the least stable (ρ = 0.183), because little importance remains once correlated partners are conditioned on. Across all eight measures, five-seed IBIP accuracy ranged from 95.26% to 97.02%. Over 20 seeds and 5 × 5 cross-validation, neither correlation-aware ranking made IBIP more accurate (20 seeds: 96.67% and 96.67%, vs. 97.19% with the default ranking).
 5. **Deterministic execution.** XGBoost and the permutations run single-threaded with fixed seeds and a stable sort; repeating a ranking on the same data gives bit-identical output, and the in-sample and grouped rankings were reproduced exactly on a second machine. All rankings are cached with a hash of the training data, so any fit can be regenerated.
 
@@ -86,10 +86,10 @@ Together these state when balancing should help (relative to allocations that co
 ### Comment 8
 > *Robustness to optimizer and hyperparameters: compare with Adam and SGD; validate gradients; convergence curves; learning rate and interference strength; initialization and variability.*
 
-**Response.** All five points were addressed (Section 2.7, p. 7; Section 3.5, pp. 13–14; Table 2; Table S2; Figure 5).
+**Response.** All five points were addressed (Section 2.7, p. 7; Section 3.5, pp. 13–14; Table 2; Figure 5).
 
 1. **Gradient validation.** Against central finite differences (ε = 10⁻⁶; ten training samples; three architectures; at initialization and after five epochs), the exact parameter-shift gradients agreed to 2.3 × 10⁻¹⁰. The check exposed a weakness in the previous version, which applied the shift to the sigmoid output (errors up to 0.36, cosine similarity as low as 0.71). All results now use the exact gradients; the old rule is kept only for comparison.
-2. **Optimizers.** SGD and Adam reached accuracies within 0.53 points of SuperGD for both allocations, and the ordering of the allocations was the same with every optimizer (Table S2).
+2. **Optimizers.** SGD and Adam reached accuracies within 0.53 points of SuperGD for both allocations, and the ordering of the allocations was the same with every optimizer (Section 3.5).
 3. **Convergence curves.** Figure 5a shows training-loss curves (mean ± SD over five seeds): Adam converges fastest; SuperGD and SGD follow almost identical curves.
 4. **Learning rate and interference strength.** Figures 5b and 5c show a 5 × 5 grid (η ∈ {0.001, 0.003, 0.01, 0.03, 0.1}, λ ∈ {0, 0.25, 0.5, 0.75, 1}; five seeds per cell) for **both** allocations. Accuracy forms a plateau for 0.003 ≤ η ≤ 0.03 and λ ≤ 0.75 (97.02–97.72% sequential, 95.61–96.67% IBIP) that includes the default, and the ordering of the allocations is the same at every plateau point. Outside the plateau IBIP degraded less than sequential allocation (13 of 13 settings). λ = 1 degrades training because 1 + λ sin(πp) vanishes at p = −1/2 (mod 2), and the interference term gives no benefit over plain SGD.
 5. **Initialization.** The initialization distributions are given in Section 2.4 and Table 2. With the split fixed and ten initializations, the accuracy SD was 0.65 (SuperGD), 0.50 (SGD) and 1.31 (Adam) points, smaller than the variation across data splits.
@@ -97,7 +97,7 @@ Together these state when balancing should help (relative to allocations that co
 ### Comment 9
 > *The finding that entangling topologies do not consistently outperform independent qubits is interesting, but the available evidence is insufficient to support a broad conclusion about the role of entanglement.*
 
-**Response.** We agree, narrowed the claim and strengthened the evidence (Section 3.4, pp. 12–13; Table 6; Table S1; Figure 4; Section 4.2, p. 17).
+**Response.** We agree, narrowed the claim and strengthened the evidence (Section 3.4, pp. 12–13; Table 6; Figure 4; Section 4.2, p. 17).
 
 - Both topology suites now use **20 seeds** (previously 5), with Holm-adjusted p-values across topologies.
 - Under sequential allocation no CNOT topology differed from the uncoupled circuit; under IBIP every CNOT topology was less accurate, by 0.6–1.3 points (significant after Holm adjustment for CNOT-Chain and Full-Mesh). The cyclic CNOT-Ring reduced accuracy by 7.8 and 9.8 points. We report this allocation–topology interaction without a causal claim.
@@ -115,7 +115,7 @@ Together these state when balancing should help (relative to allocations that co
 
 ---
 
-**Other changes.** The four-way allocation ablation uses 20 seeds and 5 × 5 cross-validation and was repeated with the uncoupled circuit; the limitations section was rewritten after the additional analyses above removed several earlier limitations; the two-qubit table, the optimizer table, and the confusion-matrix and threshold table are now in the Supplementary Material (Tables S1–S3), together with the top-10 frequency figure (Figure S1), so that the manuscript stays within 20 pages; seven references were added (refs. 27–33). The repository contains the pipeline, the analysis script, the cached rankings, every stored fit with its test-set predictions, and an independent script that recomputes the headline statistics from the raw fits.
+**Other changes.** The four-way allocation ablation uses 20 seeds and 5 × 5 cross-validation and was repeated with the uncoupled circuit; the limitations section was rewritten after the additional analyses above removed several earlier limitations; the two-qubit, optimizer and threshold results are reported in the text (Sections 3.4, 3.5 and 3.6) so that the manuscript stays within 20 pages; there is no Supplementary Material; seven references were added (refs. 27–33). The repository contains the pipeline, the analysis script, the cached rankings, every stored fit with its test-set predictions, and an independent script that recomputes the headline statistics from the raw fits.
 
 We thank the Reviewer again. These comments made the study considerably more rigorous, even though the corrected analysis weakened the advantage originally attributed to IBIP.
 
