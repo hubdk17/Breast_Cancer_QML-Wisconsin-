@@ -38,7 +38,7 @@ def train_and_eval_worker(task):
     (suite, n_qubits, topology, alloc_name, alloc_indices,
      run_type, run_id, X_tr, y_tr, X_te, y_te, epochs, lr, lam, seed) = task
      
-    model = QuantumInspiredClassifier(
+    model = QuantumInspiredClassifier(legacy_r1=True, grad_mode="approx", 
         n_qubits=n_qubits,
         topology=topology,
         feature_indices=alloc_indices,
@@ -81,7 +81,7 @@ def run_controlled_multiseed_parallel(n_qubits, topologies, suite_name, max_work
     
     for seed in SEEDS:
         X_tr, X_te, y_tr, y_te, _ = get_train_test_data(X, y, test_size=0.2, random_state=seed)
-        ranked_idx, _, _, _ = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=seed, n_repeats=10)
+        ranked_idx = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=seed, n_repeats=10, use_oof=False)[0]
         
         alloc_ibip = get_feature_allocation(30, n_qubits, "ibip", ranked_idx)
         alloc_seq = get_feature_allocation(30, n_qubits, "sequential")
@@ -162,7 +162,7 @@ def run_controlled_kfold_parallel(n_qubits, topologies, suite_name, n_splits=5, 
         X_te = scaler.transform(X[te_idx])
         y_tr, y_te = y[tr_idx], y[te_idx]
         
-        ranked_idx, _, _, _ = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=42, n_repeats=10)
+        ranked_idx = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=42, n_repeats=10, use_oof=False)[0]
         alloc_ibip = get_feature_allocation(30, n_qubits, "ibip", ranked_idx)
         alloc_seq = get_feature_allocation(30, n_qubits, "sequential")
         

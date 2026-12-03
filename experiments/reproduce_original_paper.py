@@ -32,7 +32,7 @@ def reproduce_table2_gate_analysis(X, y):
     print("=" * 80)
     
     X_tr, X_te, y_tr, y_te, _ = get_train_test_data(X, y, test_size=0.2, random_state=42)
-    ranked, _, _, _ = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=42, n_repeats=10)
+    ranked = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=42, n_repeats=10, use_oof=False)[0]
     alloc_2q = get_feature_allocation(30, 2, "ibip", ranked)
     
     gates = ["swap", "sqrtswap", "iswap"]
@@ -89,7 +89,7 @@ def reproduce_training_dynamics(X, y):
     print("=" * 80)
     
     X_tr, X_te, y_tr, y_te, _ = get_train_test_data(X, y, test_size=0.2, random_state=42)
-    ranked, _, _, _ = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=42, n_repeats=10)
+    ranked = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=42, n_repeats=10, use_oof=False)[0]
     alloc_ibip = get_feature_allocation(30, 3, "ibip", ranked)
     
     # Train CNOT-Star
@@ -140,7 +140,7 @@ def reproduce_table5_robustness(X, y, seeds=[0, 42, 123, 777, 2025]):
     records = []
     for seed in seeds:
         X_tr, X_te, y_tr, y_te, _ = get_train_test_data(X, y, test_size=0.2, random_state=seed)
-        ranked, _, _, _ = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=seed, n_repeats=10)
+        ranked = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=seed, n_repeats=10, use_oof=False)[0]
         
         alloc_ibip = get_feature_allocation(30, 3, "ibip", ranked)
         alloc_seq = get_feature_allocation(30, 3, "sequential")
@@ -207,7 +207,7 @@ def reproduce_table6_cross_validation(X, y):
         X_te = scaler.transform(X[te_idx])
         y_tr, y_te = y[tr_idx], y[te_idx]
         
-        ranked, _, _, _ = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=42, n_repeats=10)
+        ranked = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=42, n_repeats=10, use_oof=False)[0]
         alloc_ibip = get_feature_allocation(30, 3, "ibip", ranked)
         
         model = QuantumInspiredClassifier(n_qubits=3, topology="cnot_star", feature_indices=alloc_ibip,

@@ -33,7 +33,7 @@ SEEDS = list(range(20)) # 20 seeds: 0, 1, 2, ..., 19
 def seed_eval_worker(task):
     (strategy, seed, X_tr, y_tr, X_te, y_te, alloc) = task
     
-    model = QuantumInspiredClassifier(
+    model = QuantumInspiredClassifier(legacy_r1=True, grad_mode="approx", 
         n_qubits=3,
         topology="cnot_star",
         feature_indices=alloc,
@@ -70,7 +70,7 @@ def run_20seed_verification(max_workers=10):
     tasks = []
     for seed in SEEDS:
         X_tr, X_te, y_tr, y_te, _ = get_train_test_data(X, y, test_size=0.2, random_state=seed)
-        ranked_indices, _, _, _ = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=seed, n_repeats=10)
+        ranked_indices = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=seed, n_repeats=10, use_oof=False)[0]
         
         alloc_ibip = get_feature_allocation(n_features, 3, method="ibip", ranked_indices=ranked_indices, seed=seed)
         alloc_seq = get_feature_allocation(n_features, 3, method="sequential")

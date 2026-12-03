@@ -70,7 +70,7 @@ def evaluate_topology_metrics():
     # 2. Entanglement Entropy & Gradient Dynamics
     X, y, _ = load_wdbc_data()
     X_tr, X_te, y_tr, y_te, _ = get_train_test_data(X, y, test_size=0.2, random_state=42)
-    ranked_indices, _, _, _ = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=42, n_repeats=10)
+    ranked_indices = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=42, n_repeats=10, use_oof=False)[0]
     alloc = get_feature_allocation(30, 3, method="ibip", ranked_indices=ranked_indices)
     
     topologies = ["cnot_star", "cnot_chain"]
