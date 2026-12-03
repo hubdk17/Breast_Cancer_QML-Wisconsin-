@@ -109,6 +109,7 @@ Together these state when balancing should help (relative to allocations that co
 
 - The motivation is stated as methodological (Introduction, p. 2; Section 4.3, p. 17): the quantum-inspired classifier reproduces the parameterization, gates, Pauli-Z readout and parameter-shift training of a shallow hardware VQC while being exactly simulable and deterministic, so design choices such as allocation can be studied with paired statistics, free of shot noise and device error.
 - **Accuracy (Table 7, p. 14).** Over 20 seeds, logistic regression ({C.T7['Logistic Regression']['acc20']:.2f}%), IBIP with uncoupled qubits ({C.T7['QIVC 3-qubit Independent, IBIP']['acc20']:.2f}%), the linear SVM ({C.T7['SVM (Linear)']['acc20']:.2f}%), the RBF-SVM ({C.T7['SVM (RBF)']['acc20']:.2f}%) and sequential CNOT-Star ({C.T7['QIVC 3-qubit, sequential']['acc20']:.2f}%) lie within about half a point of one another, and all are more accurate than XGBoost ({C.T7['XGBoost']['acc20']:.2f}%).
+- The Abstract, Introduction and Conclusions now state explicitly that the study is investigative, intended to examine a new allocation methodology and a family of interaction topologies rather than to propose a diagnostic tool, and that further research on additional datasets, deeper circuits and hardware is welcome.
 - **Cost (Table 8, p. 15).** Training is three to four orders of magnitude slower (about {ms['QIVC 3-qubit']['one_epoch_seconds']*50:.0f} s vs. milliseconds). We state that the model offers no accuracy or cost advantage.
 
 ### Comment 6
