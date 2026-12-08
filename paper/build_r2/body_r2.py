@@ -115,7 +115,7 @@ P("Feature encoding [15] and projection strategies are central to these models b
 # ------------------------------------------------------------------ methods
 H1("2. Materials and methods")
 P("The overall workflow is illustrated in Figure 1. One fixed pipeline generated every number in this article; it is released with the code and regenerates all tables and figures from fixed seeds (Section 2.10).")
-FIG("fig1.png", 1.7, "Figure 1. Overview of the quantum-inspired classification framework and evaluation pipeline.")
+FIG("fig1.png", 3.3, "Figure 1. Overview of the quantum-inspired classification framework and evaluation pipeline.")
 
 H2("2.1 Dataset and Preprocessing")
 P("Experiments used the WDBC dataset from the UCI Machine Learning Repository [24]: 569 fine-needle aspiration samples, each described by 30 real-valued nuclear morphology features. The features are ten measurements (radius, texture, perimeter, area, smoothness, compactness, concavity, concave points, symmetry, fractal dimension), each summarized as a mean (features 1–10), standard error (11–20) and worst value (21–30). Of the 569 samples, 212 (37.3%) are malignant and 357 benign. Malignant is treated as the positive class for sensitivity, specificity, precision and F1-score.")
@@ -131,7 +131,7 @@ L("**Sequential:** contiguous blocks in original column order. For WDBC with thr
   "**Importance-Blocked:** features ranked by importance and assigned in contiguous blocks, so Q~0~ receives the top-ranked third.",
   "**IBIP:** ranked features distributed round-robin, so that qubit *q* receives ranks *q*+1, *q*+1+*n*, *q*+1+2*n*, … (Figure 2).")
 P("When *D* is not divisible by *n*, the first qubits receive one extra feature.")
-FIG("fig2.png", 1.4, "Figure 2. Illustration of Importance-Balanced Interleaved Projection (IBIP). Ranked features are distributed cyclically across qubits.")
+FIG("fig2.png", 2.2, "Figure 2. Illustration of Importance-Balanced Interleaved Projection (IBIP). Ranked features are distributed cyclically across qubits.")
 TAB([["Strategy", "Q0", "Q1", "Q2"],
      ["Sequential", "Mean descriptors (1–10)", "Standard errors (11–20)", "Worst values (21–30)"],
      ["Random", "10 random features", "10 random features", "10 random features"],
