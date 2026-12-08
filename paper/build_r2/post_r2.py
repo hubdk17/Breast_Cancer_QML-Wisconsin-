@@ -27,7 +27,8 @@ def norm_rpr(inner, hl=False):
     return ''.join(e for _, e in items)
 
 # original paragraph texts
-orig = open('/home/claude/build/r2/r1final/word/document.xml', encoding='utf8').read()
+import os
+orig = open(os.environ.get('ORIG', '/home/claude/build/r2/r1final/word/document.xml'), encoding='utf8').read()
 def ptext(p): return html.unescape(''.join(re.findall(r'<w:t(?: [^>]*)?>([^<]*)</w:t>', p)))
 otexts = [t for t in (ptext(p) for p in re.findall(r'<w:p[ >].*?</w:p>', orig, flags=re.S)) if t.strip()]
 oset = set(otexts)
@@ -84,7 +85,7 @@ body = x[body_start:body_end]
 HEAD = ('w:before="300" w:after="150"', 'w:before="220" w:after="120"')
 NOTE = ('<w:p><w:pPr><w:spacing w:after="160"/><w:jc w:val="both"/></w:pPr><w:r><w:rPr><w:i/><w:iCs/><w:highlight w:val="yellow"/></w:rPr>'
         '<w:t xml:space="preserve">[This section has been edited substantially.]</w:t></w:r></w:p>')
-THRESH = 0.55
+THRESH = float(os.environ.get('THRESH', '0.55'))
 blocks = list(re.finditer(r'<w:tbl>.*?</w:tbl>|<w:p[ >].*?</w:p>', body, flags=re.S))
 def is_heading(b): return (not b.startswith('<w:tbl>')) and any(h in b for h in HEAD)
 # pass 1: fraction of changed text per section (stop at back matter)
