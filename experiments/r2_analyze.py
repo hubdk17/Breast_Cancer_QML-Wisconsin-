@@ -555,6 +555,83 @@ def main():
     print(f"summary written ({len(runs)} runs, {len(classical)} classical fits)")
 
 
+def fig_topologies(S, plt, col):
+    """Manuscript Figure 4: accuracy of the topologies under IBIP and sequential allocation."""
+    if "T6_three_qubit" in S and S["T6_three_qubit"]:
+        fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.7), gridspec_kw={"width_ratios": [7, 5]}, sharey=True)
+        for ax, key, tops, title in ((axes[0], "T6_three_qubit", CONFIG["topologies_3q"], "Three qubits (10–10–10)"),
+                                     (axes[1], "T5_two_qubit", CONFIG["topologies_2q"], "Two qubits (15–15)")):
+            tt = S[key]
+            xs = np.arange(len(tops))
+            for off, a in ((-0.19, "ibip"), (0.19, "sequential")):
+                mu = [tt.get(t, {}).get(a, {}).get("acc", np.nan) for t in tops]
+                sd = [tt.get(t, {}).get(a, {}).get("sd", np.nan) for t in tops]
+                nn = S.get(key + "_nseeds", 5)
+                ci = np.array(sd) * stats.t.ppf(0.975, nn - 1) / np.sqrt(nn)
+                ax.bar(xs + off, mu, 0.36, yerr=ci, color=col[a], capsize=2, label=ALLOC_NAME[a],
+                       error_kw={"lw": 0.8})
+            ax.set_xticks(xs)
+            ax.set_xticklabels([TOP_NAME[t] for t in tops], rotation=35, ha="right")
+            ax.set_title(title, fontsize=9)
+            ax.grid(axis="y", alpha=0.3)
+        lo = min(v.get(a, {}).get("acc", 100) for k in ("T6_three_qubit", "T5_two_qubit") for v in S[k].values() for a in ("ibip", "sequential"))
+        axes[0].set_ylim(max(0, lo - 8), 100)
+        axes[0].set_ylabel("Test accuracy (%)")
+        h_, l_ = axes[0].get_legend_handles_labels()
+        fig.tight_layout(rect=(0, 0, 1, 0.93))
+        fig.legend(h_, l_, loc="upper center", ncol=2, frameon=False, fontsize=8, bbox_to_anchor=(0.5, 1.0))
+        fig.savefig(os.path.join(FIG, "fig4_topologies.png"), dpi=600)
+        plt.close(fig)
+
+
+def fig_optimization(S, plt):
+    """Manuscript Figure 5: (a) training loss per optimizer, (b, c) learning-rate x lambda sweeps.
+    Drawn at text width (7 in) so that labels stay legible when placed at 6.5 in."""
+    opt = S["table11"]["optimizers"]
+    if not opt:
+        return
+    with plt.rc_context({"font.family": "DejaVu Sans", "font.size": 8, "axes.spines.top": False,
+                         "axes.spines.right": False, "savefig.dpi": 600}):
+        fig, axes = plt.subplots(1, 3, figsize=(7.0, 2.9), gridspec_kw={"width_ratios": [1.25, 1, 1.12]})
+        ax = axes[0]
+        styles = {"SuperGD (exact, default)": ("#2a6f97", "-"), "SuperGD (R1 rule)": ("#2a6f97", ":"),
+                  "SGD": ("#6a994e", "--"), "Adam": ("#c8553d", "-.")}
+        for lab, (c, ls) in styles.items():
+            e = opt.get(f"sequential|{lab}")
+            if not e:
+                continue
+            mu, sd = np.array(e["train_loss_curve"]), np.array(e["train_loss_sd"])
+            ep = np.arange(1, len(mu) + 1)
+            ax.plot(ep, mu, color=c, ls=ls, lw=1.3, label=lab.replace(" (exact, default)", ", default").replace(" (R1 rule)", ", previous rule"))
+            ax.fill_between(ep, mu - sd, mu + sd, color=c, alpha=0.10, lw=0)
+        ax.set_xlabel("Epoch"); ax.set_ylabel("Training BCE loss"); ax.set_yscale("log")
+        ax.set_title("(a) Training loss,\nsequential (5 seeds)", fontsize=8.5)
+        ax.legend(frameon=False, fontsize=6.5, loc="upper right"); ax.grid(alpha=0.3)
+        allv = [v["acc"] for k in ("sweep", "sweep_ibip") for v in S["table11"].get(k, {}).values()]
+        vmin, vmax = (min(allv), max(allv)) if allv else (0, 100)
+        im = None
+        for ax, key, ttl in ((axes[1], "sweep", "(b) Sequential"), (axes[2], "sweep_ibip", "(c) IBIP")):
+            sw = S["table11"].get(key, {})
+            if not sw:
+                ax.axis("off"); continue
+            grid = np.array([[sw.get(f"{lr}|{lam}", {}).get("acc", np.nan) for lam in CONFIG["sweep_lam"]]
+                             for lr in CONFIG["sweep_lr"]])
+            im = ax.imshow(grid, cmap="viridis", aspect="auto", origin="lower", vmin=vmin, vmax=vmax)
+            for i in range(grid.shape[0]):
+                for j in range(grid.shape[1]):
+                    ax.text(j, i, f"{grid[i, j]:.1f}", ha="center", va="center", fontsize=6.5,
+                            color="white" if grid[i, j] < (vmin + vmax) / 2 else "black")
+            ax.set_xticks(range(len(CONFIG["sweep_lam"]))); ax.set_xticklabels(CONFIG["sweep_lam"])
+            ax.set_yticks(range(len(CONFIG["sweep_lr"]))); ax.set_yticklabels(CONFIG["sweep_lr"])
+            ax.set_xlabel("Interference strength λ"); ax.set_ylabel("Learning rate η")
+            ax.set_title(f"{ttl}:\nmean test accuracy (%)", fontsize=8.5)
+        if im is not None:
+            fig.colorbar(im, ax=axes[2], fraction=0.046, pad=0.04)
+        fig.tight_layout(w_pad=1.2)
+        fig.savefig(os.path.join(FIG, "fig6_optimization.png"))
+        plt.close(fig)
+
+
 # --------------------------------------------------------------------------- figures
 def make_figures(S, runs, by, S5, S20, CV):
     import matplotlib
@@ -588,31 +665,7 @@ def make_figures(S, runs, by, S5, S20, CV):
         plt.close(fig)
 
     # Figure 4: topologies (3-qubit and 2-qubit), IBIP vs sequential
-    if "T6_three_qubit" in S and S["T6_three_qubit"]:
-        fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.7), gridspec_kw={"width_ratios": [7, 5]}, sharey=True)
-        for ax, key, tops, title in ((axes[0], "T6_three_qubit", CONFIG["topologies_3q"], "Three qubits (10–10–10)"),
-                                     (axes[1], "T5_two_qubit", CONFIG["topologies_2q"], "Two qubits (15–15)")):
-            tt = S[key]
-            xs = np.arange(len(tops))
-            for off, a in ((-0.19, "ibip"), (0.19, "sequential")):
-                mu = [tt.get(t, {}).get(a, {}).get("acc", np.nan) for t in tops]
-                sd = [tt.get(t, {}).get(a, {}).get("sd", np.nan) for t in tops]
-                nn = S.get(key + "_nseeds", 5)
-                ci = np.array(sd) * stats.t.ppf(0.975, nn - 1) / np.sqrt(nn)
-                ax.bar(xs + off, mu, 0.36, yerr=ci, color=col[a], capsize=2, label=ALLOC_NAME[a],
-                       error_kw={"lw": 0.8})
-            ax.set_xticks(xs)
-            ax.set_xticklabels([TOP_NAME[t] for t in tops], rotation=35, ha="right")
-            ax.set_title(title, fontsize=9)
-            ax.grid(axis="y", alpha=0.3)
-        lo = min(v.get(a, {}).get("acc", 100) for k in ("T6_three_qubit", "T5_two_qubit") for v in S[k].values() for a in ("ibip", "sequential"))
-        axes[0].set_ylim(max(0, lo - 8), 100)
-        axes[0].set_ylabel("Test accuracy (%)")
-        h_, l_ = axes[0].get_legend_handles_labels()
-        fig.tight_layout(rect=(0, 0, 1, 0.93))
-        fig.legend(h_, l_, loc="upper center", ncol=2, frameon=False, fontsize=8, bbox_to_anchor=(0.5, 1.0))
-        fig.savefig(os.path.join(FIG, "fig4_topologies.png"))
-        plt.close(fig)
+    fig_topologies(S, plt, col)
 
     # Figure 5: external datasets
     if S.get("table12"):
@@ -640,44 +693,7 @@ def make_figures(S, runs, by, S5, S20, CV):
         plt.close(fig)
 
     # Figure 6: convergence (a) training loss per optimizer, (b, c) lr x lambda sweeps
-    opt = S["table11"]["optimizers"]
-    if opt:
-        fig, axes = plt.subplots(1, 3, figsize=(10.0, 3.0), gridspec_kw={"width_ratios": [1.2, 1, 1]})
-        ax = axes[0]
-        styles = {"SuperGD (exact, default)": ("#2a6f97", "-"), "SuperGD (R1 rule)": ("#2a6f97", ":"),
-                  "SGD": ("#6a994e", "--"), "Adam": ("#c8553d", "-.")}
-        for lab, (c, ls) in styles.items():
-            e = opt.get(f"sequential|{lab}")
-            if not e:
-                continue
-            mu, sd = np.array(e["train_loss_curve"]), np.array(e["train_loss_sd"])
-            ep = np.arange(1, len(mu) + 1)
-            ax.plot(ep, mu, color=c, ls=ls, lw=1.4, label=lab.replace(" (exact, default)", ", default").replace(" (R1 rule)", ", previous rule"))
-            ax.fill_between(ep, mu - sd, mu + sd, color=c, alpha=0.10, lw=0)
-        ax.set_xlabel("Epoch"); ax.set_ylabel("Training BCE loss"); ax.set_yscale("log")
-        ax.set_title("(a) Training loss, sequential (5 seeds)", fontsize=9)
-        ax.legend(frameon=False, fontsize=7); ax.grid(alpha=0.3)
-        allv = [v["acc"] for k in ("sweep", "sweep_ibip") for v in S["table11"].get(k, {}).values()]
-        vmin, vmax = (min(allv), max(allv)) if allv else (0, 100)
-        for ax, key, ttl in ((axes[1], "sweep", "(b) Sequential"), (axes[2], "sweep_ibip", "(c) IBIP")):
-            sw = S["table11"].get(key, {})
-            if not sw:
-                ax.axis("off"); continue
-            grid = np.array([[sw.get(f"{lr}|{lam}", {}).get("acc", np.nan) for lam in CONFIG["sweep_lam"]]
-                             for lr in CONFIG["sweep_lr"]])
-            im = ax.imshow(grid, cmap="viridis", aspect="auto", origin="lower", vmin=vmin, vmax=vmax)
-            for i in range(grid.shape[0]):
-                for j in range(grid.shape[1]):
-                    ax.text(j, i, f"{grid[i, j]:.1f}", ha="center", va="center", fontsize=6.5,
-                            color="white" if grid[i, j] < (vmin + vmax) / 2 else "black")
-            ax.set_xticks(range(len(CONFIG["sweep_lam"]))); ax.set_xticklabels(CONFIG["sweep_lam"])
-            ax.set_yticks(range(len(CONFIG["sweep_lr"]))); ax.set_yticklabels(CONFIG["sweep_lr"])
-            ax.set_xlabel("Interference strength λ"); ax.set_ylabel("Learning rate η")
-            ax.set_title(f"{ttl}: mean test accuracy (%)", fontsize=9)
-        fig.colorbar(im, ax=axes[2], fraction=0.046, pad=0.04)
-        fig.tight_layout()
-        fig.savefig(os.path.join(FIG, "fig6_optimization.png"))
-        plt.close(fig)
+    fig_optimization(S, plt)
 
     # Figure 7: ranking stability: top-10 frequency of the most frequent features per ranker
     t10 = S.get("table10", {})
