@@ -206,7 +206,7 @@ TAB([["Protocol", "IBIP accuracy (%)", "Sequential accuracy (%)", "Difference [9
      t3row("5 seeds", A5), t3row("20 seeds", A20), t3row("5 × 5-fold CV", ACV, cv=True)],
     [1300, 1450, 1500, 1750, 750, 1500, 750],
     "Table 3. Three-qubit CNOT-Star on WDBC under IBIP and sequential allocation (mean ± SD). Difference = IBIP − Sequential. Hold-out rows: paired t-test; cross-validation row: corrected resampled t-test and its confidence interval.")
-P("The robust finding is that, with the CNOT-Star circuit, IBIP does not outperform the domain grouping, which is at least as accurate and better calibrated; Sections 3.2 and 3.4 show that this comparison depends on the interaction layer.")
+P("With the CNOT-Star circuit, IBIP does not outperform the domain grouping, which is at least as accurate and better calibrated; Sections 3.2 and 3.4 show that this comparison depends on the interaction layer.")
 
 H2("3.2 Four-Way Allocation Ablation")
 P(f"Table 4 and Figure 3 compare all four allocations with the CNOT-Star model over 20 seeds and 5 × 5 cross-validation. Interleaving was more accurate than importance-blocking ({sg(blk20['diff'])} points over 20 seeds, 95% CI {ci(blk20)}, {pv(blk20['p_t'])}, *d*~*z*~ = {blk20['d_z']:.2f}; {sg(blkcv['diff'])} points in cross-validation, corrected {pv(blkcv['p'])}), and in the out-of-fold analysis IBIP made fewer errors than importance-blocking in every repetition (McNemar *p* < 0.05 in {sum(p < 0.05 for p in mcb_p)} of {len(mcb_p)}). IBIP and random allocation were statistically indistinguishable ({sg(rnd20['diff'])}, {pv(rnd20['p_t'])}; cross-validation {sg(rndcv['diff'])}, corrected {pv(rndcv['p'])}). Sequential allocation was numerically the most accurate strategy in both schemes.")
