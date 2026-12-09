@@ -629,7 +629,7 @@ def fig_optimization(S, plt):
                 continue
             mu, sd = np.array(e["train_loss_curve"]), np.array(e["train_loss_sd"])
             ep = np.arange(1, len(mu) + 1)
-            ax.plot(ep, mu, color=c, ls=ls, lw=1.3, label=lab.replace(" (exact, default)", ", default").replace(" (R1 rule)", ", previous rule"))
+            ax.plot(ep, mu, color=c, ls=ls, lw=1.3, label=lab.replace(" (exact, default)", ", default").replace(" (R1 rule)", ", approximate rule"))
             ax.fill_between(ep, mu - sd, mu + sd, color=c, alpha=0.10, lw=0)
         ax.set_xlabel("Epoch"); ax.set_ylabel("Training BCE loss"); ax.set_yscale("log")
         ax.set_title("(a) Training loss,\nsequential (5 seeds)", fontsize=8.5)
