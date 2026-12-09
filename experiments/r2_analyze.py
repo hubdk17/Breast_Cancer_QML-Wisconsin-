@@ -555,6 +555,33 @@ def main():
     print(f"summary written ({len(runs)} runs, {len(classical)} classical fits)")
 
 
+def fig_external(S, plt, col):
+    """Manuscript Figure 6: allocation strategies on the external datasets."""
+    if S.get("table12"):
+        fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.6), sharey=False)
+        for ax, ds, title in ((axes[0], "parkinsons", "Parkinson's (subject-grouped CV)"),
+                              (axes[1], "heart_disease", "Cleveland heart disease")):
+            d = S["table12"].get(ds, {})
+            al = [a for a in ("sequential", "ibip", "random", "importance_blocked") if a in d]
+            if not al:
+                continue
+            mu = [d[a]["accuracy"]["mean"] for a in al]
+            ci = [d[a]["accuracy"]["sd"] * stats.t.ppf(0.975, 24) * np.sqrt(1 / 25 + 0.25) for a in al]
+            ax.bar(range(len(al)), mu, 0.6, yerr=ci, color=[col[a] for a in al], capsize=3)
+            if "SVM (RBF)" in d:
+                ax.axhline(d["SVM (RBF)"]["accuracy"]["mean"], ls="--", color="black", lw=0.9, label="RBF-SVM")
+                ax.legend(frameon=False, fontsize=8, loc="upper right")
+            ax.set_xticks(range(len(al)))
+            ax.set_xticklabels([ALLOC_NAME[a].replace("Importance-", "Importance-\n") for a in al])
+            ax.set_ylim(50, 100)
+            ax.set_title(title, fontsize=9)
+            ax.grid(axis="y", alpha=0.3)
+        axes[0].set_ylabel("Test accuracy (%)")
+        fig.tight_layout()
+        fig.savefig(os.path.join(FIG, "fig5_external.png"), dpi=600)
+        plt.close(fig)
+
+
 def fig_topologies(S, plt, col):
     """Manuscript Figure 4: accuracy of the topologies under IBIP and sequential allocation."""
     if "T6_three_qubit" in S and S["T6_three_qubit"]:
@@ -668,29 +695,7 @@ def make_figures(S, runs, by, S5, S20, CV):
     fig_topologies(S, plt, col)
 
     # Figure 5: external datasets
-    if S.get("table12"):
-        fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.6), sharey=False)
-        for ax, ds, title in ((axes[0], "parkinsons", "Parkinson's (subject-grouped CV)"),
-                              (axes[1], "heart_disease", "Cleveland heart disease")):
-            d = S["table12"].get(ds, {})
-            al = [a for a in ("sequential", "ibip", "random", "importance_blocked") if a in d]
-            if not al:
-                continue
-            mu = [d[a]["accuracy"]["mean"] for a in al]
-            ci = [d[a]["accuracy"]["sd"] * stats.t.ppf(0.975, 24) * np.sqrt(1 / 25 + 0.25) for a in al]
-            ax.bar(range(len(al)), mu, 0.6, yerr=ci, color=[col[a] for a in al], capsize=3)
-            if "SVM (RBF)" in d:
-                ax.axhline(d["SVM (RBF)"]["accuracy"]["mean"], ls="--", color="black", lw=0.9, label="RBF-SVM")
-                ax.legend(frameon=False, fontsize=8, loc="lower right")
-            ax.set_xticks(range(len(al)))
-            ax.set_xticklabels([ALLOC_NAME[a].replace("Importance-", "Importance-\n") for a in al])
-            ax.set_ylim(50, 100)
-            ax.set_title(title, fontsize=9)
-            ax.grid(axis="y", alpha=0.3)
-        axes[0].set_ylabel("Test accuracy (%)")
-        fig.tight_layout()
-        fig.savefig(os.path.join(FIG, "fig5_external.png"))
-        plt.close(fig)
+    fig_external(S, plt, col)
 
     # Figure 6: convergence (a) training loss per optimizer, (b, c) lr x lambda sweeps
     fig_optimization(S, plt)
