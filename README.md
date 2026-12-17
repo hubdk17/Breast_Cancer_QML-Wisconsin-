@@ -1,16 +1,11 @@
 # Importance-Balanced Interleaved Feature Projection for Quantum-Inspired Variational Classifiers
 
-Reproducible code and results for the manuscript:
+Reproducible code and results for the paper:
 
 > **"Importance-Balanced Interleaved Feature Projection for Quantum-Inspired Variational Classifiers: A Controlled Study of Feature Allocation and Interaction Topology in Breast Cancer Diagnosis"**
-> Daksh Kaila, Monika Aggarwal, Samya Muhuri. Second revision (R2) submitted to *Academia Quantum*.
+> Daksh Kaila, Monika Aggarwal, Samya Muhuri. *Academia Quantum*.
 
-- Manuscript (R2): `paper/IBIP_QVQC_WDBC_AcademiaTemplate_R2_clean.docx` / `.pdf`
-- Marked copy (changes vs. R1 in yellow): `paper/IBIP_QVQC_WDBC_AcademiaTemplate_R2_marked.docx` / `.pdf`
-- Response to the reviewer: `paper/response_to_reviewers_R2.docx` / `.pdf`
-- Supplementary Material: `paper/IBIP_QVQC_WDBC_Supplementary_R2.docx` / `.pdf`
-
-## Reproducing every number in the R2 manuscript
+## Reproducing every number in the paper
 
 All R2 tables, statistics and figures come from **one pipeline with one configuration** (exact parameter-shift gradients; SuperGD η = 0.01, λ = 0.5, 50 epochs; out-of-fold, single-threaded XGBoost permutation ranking):
 
@@ -81,8 +76,6 @@ experiments/
   run_ranking_rigor_stability.py              deterministic OOF stability & 5-ranker sensitivity (Table 12)
   run_optimizer_gradient_verification.py      FD gradient check, SuperGD/Adam/SGD, init & HP sweeps (Table 13, Fig. 6)
   measure_computational_complexity.py         parameter counts, runtimes, inference latencies (Table 14)
-  build_r2_academia_manuscript.py             generate R2 clean & subtly marked .docx manuscripts
-  build_response_to_reviewers_r2.py           generate R2 response to reviewers (.md/.docx/.pdf)
   debug_iswap.py                              diagnostic for the version-1 iSWAP error
   make_revision_figures.py                    Figures 1, 3, 4, 5 of the revised manuscript
   generate_publication_figures.py             supplementary figures (ROC, confusion matrices)
@@ -96,14 +89,13 @@ results/
   figures/revision/                           Figures 1, 3, 4, 5, 6 used in the manuscript
 tests/
   test_revision_suite.py                      8 unit & rigor verification tests
-paper/                                        R1 & R2 manuscripts and R2 response (.docx, .pdf)
 ```
 
 ---
 
 ## Reproducing the results
 
-See *Reproducing every number in the R2 manuscript* above. Scripts in `experiments/` other than `r2_*.py` reproduce earlier versions.
+See *Reproducing every number in the paper* above. Scripts in `experiments/` other than `r2_*.py` reproduce earlier versions.
 
 ## Notes on version 1
 

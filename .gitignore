@@ -5,3 +5,7 @@ __pycache__/
 Claude outputs/
 paper/current_r1_manuscript_text.txt
 
+
+# manuscripts are kept outside the repository
+paper/
+*.docx
