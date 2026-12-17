@@ -19,7 +19,7 @@ STEPS = [
     "WDBC (569 × 30), Parkinson's (195 × 22)\nand Cleveland heart disease (303 × 13)",
     "Stratified 80:20 hold-out splits (WDBC) and\n5 × 5-fold CV (subject-grouped for Parkinson's);\nscaling and imputation fitted on training data only",
     "Feature ranking: out-of-fold XGBoost\npermutation importance (training data)",
-    "Feature allocation\nSequential | Random |\nImportance-Blocked | IBIP",
+    "Feature allocation\nSequential | Random |\nImportance-blocked | IBIP",
     r"Classical projection $\varphi_q = \pi\,\tanh(\mathbf{W}_q^{\top}\mathbf{x}_q/\sqrt{d_q})$;" + "\n" +
     r"encoding $R_y(\varphi_q)\,R_z(e_q)$",
     "Interaction topology\n(2-qubit gates / 3-qubit graphs)",
@@ -57,14 +57,13 @@ W2, H2 = 2.1, 2.96                               # same aspect ratio as the plac
 fig = plt.figure(figsize=(W2, H2))
 ax = fig.add_axes([0, 0, 1, 1]); ax.axis('off')
 ax.set_xlim(0, 210); ax.set_ylim(296, 0)
-ax.text(105, 14, 'Permutation Importance Ranking', ha='center', va='center', fontsize=6.6)
 for r in range(6):
-    yy = 55 + r * 40
+    yy = 28 + r * 44
     ax.text(12, yy, f'Rank {r + 1}', ha='left', va='center', fontsize=6.6)
     ax.annotate('', xy=(132, yy), xytext=(70, yy),
                 arrowprops=dict(arrowstyle='-|>', lw=0.8, color='black', mutation_scale=6))
     ax.text(178, yy, rf'$\mathrm{{Q}}_{{{r % 3}}}$', ha='center', va='center', fontsize=7.4)
-ax.text(12, 288, '…', ha='left', va='center', fontsize=8)
+ax.text(12, 280, '…', ha='left', va='center', fontsize=8)
 fig.savefig(os.path.join(OUT, 'fig2.png'), dpi=600)
 plt.close(fig)
 print('written', OUT)

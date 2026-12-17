@@ -25,7 +25,7 @@ FIG = os.path.join(OUT, "figures")
 os.makedirs(TAB, exist_ok=True)
 os.makedirs(FIG, exist_ok=True)
 
-ALLOC_NAME = {"ibip": "IBIP", "sequential": "Sequential", "importance_blocked": "Importance-Blocked",
+ALLOC_NAME = {"ibip": "IBIP", "sequential": "Sequential", "importance_blocked": "Importance-blocked",
               "random": "Random"}
 TOP_NAME = {"cnot_star": "CNOT-Star", "cnot_chain": "CNOT-Chain", "cnot_ring": "CNOT-Ring",
             "full_mesh": "Full-Mesh", "swap_star": "SWAP-Star", "swap_chain": "SWAP-Chain",
@@ -555,6 +555,37 @@ def main():
     print(f"summary written ({len(runs)} runs, {len(classical)} classical fits)")
 
 
+def panel_label(ax, label, x=-0.13):
+    ax.text(x, 1.03, label, transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
+
+
+def fig_allocations(by, S20, CV, plt, col):
+    """Manuscript Figure 3: four allocations, (a) 20 hold-out splits and (b) 5 x 5-fold CV (per-split dots)."""
+    allocs = [a for a in ("sequential", "ibip", "random", "importance_blocked") if all(s in by[a] for s in S20)]
+    if not allocs:
+        return
+    fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.8), sharey=True)
+    for ax, ss, label, is_cv in ((axes[0], S20, "(a)", False), (axes[1], CV, "(b)", True)):
+        for i, a in enumerate(allocs):
+            if not all(s in by[a] for s in ss):
+                continue
+            v = np.array([by[a][s]["metrics"]["accuracy"] for s in ss])
+            jit = np.random.RandomState(i).uniform(-0.18, 0.18, len(v))
+            ax.scatter(np.full(len(v), i) + jit, v, s=9, color=col[a], alpha=0.55, lw=0)
+            se = v.std(ddof=1) * (np.sqrt(1 / len(v) + 0.25) if is_cv else 1 / np.sqrt(len(v)))
+            ci = stats.t.ppf(0.975, len(v) - 1) * se
+            ax.errorbar(i, v.mean(), yerr=ci, fmt="o", color="black", ms=4, capsize=4, lw=1.2, zorder=5)
+        ax.set_xticks(range(len(allocs)))
+        ax.set_xticklabels([ALLOC_NAME[a].replace("Importance-", "Importance-\n") for a in allocs])
+        ax.set_xlabel("Allocation strategy")
+        panel_label(ax, label)
+        ax.grid(axis="y", alpha=0.3)
+    axes[0].set_ylabel("Test accuracy (%)")
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIG, "fig3_allocations.png"), dpi=600)
+    plt.close(fig)
+
+
 def fig_external(S, plt, col):
     """Manuscript Figure 6: allocation strategies on the external datasets."""
     if S.get("table12"):
@@ -573,6 +604,7 @@ def fig_external(S, plt, col):
             ax.set_xticks(range(len(al)))
             ax.set_xticklabels([ALLOC_NAME[a].replace("Importance-", "Importance-\n") for a in al])
             ax.set_ylim(50, 100)
+            ax.set_xlabel("Allocation strategy")
             ax.text(-0.14, 1.04, label, transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
             ax.grid(axis="y", alpha=0.3)
         axes[0].set_ylabel("Test accuracy (%)")
@@ -585,8 +617,8 @@ def fig_topologies(S, plt, col):
     """Manuscript Figure 4: accuracy of the topologies under IBIP and sequential allocation."""
     if "T6_three_qubit" in S and S["T6_three_qubit"]:
         fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.7), gridspec_kw={"width_ratios": [7, 5]}, sharey=True)
-        for ax, key, tops, title in ((axes[0], "T6_three_qubit", CONFIG["topologies_3q"], "Three qubits (10–10–10)"),
-                                     (axes[1], "T5_two_qubit", CONFIG["topologies_2q"], "Two qubits (15–15)")):
+        for ax, key, tops, label, xlab in ((axes[0], "T6_three_qubit", CONFIG["topologies_3q"], "(a)", "Three-qubit topology"),
+                                           (axes[1], "T5_two_qubit", CONFIG["topologies_2q"], "(b)", "Two-qubit interaction layer")):
             tt = S[key]
             xs = np.arange(len(tops))
             for off, a in ((-0.19, "ibip"), (0.19, "sequential")):
@@ -598,7 +630,8 @@ def fig_topologies(S, plt, col):
                        error_kw={"lw": 0.8})
             ax.set_xticks(xs)
             ax.set_xticklabels([TOP_NAME[t] for t in tops], rotation=35, ha="right")
-            ax.set_title(title, fontsize=9)
+            ax.set_xlabel(xlab)
+            panel_label(ax, label, x=-0.17 if label == "(a)" else -0.10)
             ax.grid(axis="y", alpha=0.3)
         lo = min(v.get(a, {}).get("acc", 100) for k in ("T6_three_qubit", "T5_two_qubit") for v in S[k].values() for a in ("ibip", "sequential"))
         axes[0].set_ylim(max(0, lo - 8), 100)
@@ -631,12 +664,12 @@ def fig_optimization(S, plt):
             ax.plot(ep, mu, color=c, ls=ls, lw=1.3, label=lab.replace(" (exact, default)", ", default").replace(" (R1 rule)", ", approximate rule"))
             ax.fill_between(ep, mu - sd, mu + sd, color=c, alpha=0.10, lw=0)
         ax.set_xlabel("Epoch"); ax.set_ylabel("Training BCE loss"); ax.set_yscale("log")
-        ax.set_title("(a) Training loss,\nsequential (5 seeds)", fontsize=8.5)
+        panel_label(ax, "(a)", x=-0.30)
         ax.legend(frameon=False, fontsize=6.5, loc="upper right"); ax.grid(alpha=0.3)
         allv = [v["acc"] for k in ("sweep", "sweep_ibip") for v in S["table11"].get(k, {}).values()]
         vmin, vmax = (min(allv), max(allv)) if allv else (0, 100)
         im = None
-        for ax, key, ttl in ((axes[1], "sweep", "(b) Sequential"), (axes[2], "sweep_ibip", "(c) IBIP")):
+        for ax, key, ttl in ((axes[1], "sweep", "(b)"), (axes[2], "sweep_ibip", "(c)")):
             sw = S["table11"].get(key, {})
             if not sw:
                 ax.axis("off"); continue
@@ -649,8 +682,8 @@ def fig_optimization(S, plt):
                             color="white" if grid[i, j] < (vmin + vmax) / 2 else "black")
             ax.set_xticks(range(len(CONFIG["sweep_lam"]))); ax.set_xticklabels(CONFIG["sweep_lam"])
             ax.set_yticks(range(len(CONFIG["sweep_lr"]))); ax.set_yticklabels(CONFIG["sweep_lr"])
-            ax.set_xlabel("Interference strength λ"); ax.set_ylabel("Learning rate η")
-            ax.set_title(f"{ttl}:\nmean test accuracy (%)", fontsize=8.5)
+            ax.set_xlabel(r"Interference strength $\lambda$"); ax.set_ylabel(r"Learning rate $\eta$")
+            panel_label(ax, ttl, x=-0.38)
         if im is not None:
             fig.colorbar(im, ax=axes[2], fraction=0.046, pad=0.04)
         fig.tight_layout(w_pad=1.2)
@@ -668,27 +701,7 @@ def make_figures(S, runs, by, S5, S20, CV):
     col = {"ibip": "#2a6f97", "sequential": "#c8553d", "importance_blocked": "#8a8a8a", "random": "#6a994e"}
 
     # Figure 3: four allocations, 20 seeds and 5x5 CV (per-split dots)
-    allocs = [a for a in ("sequential", "ibip", "random", "importance_blocked") if all(s in by[a] for s in S20)]
-    if allocs:
-        fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.8), sharey=True)
-        for ax, ss, title in ((axes[0], S20, "20 hold-out splits"), (axes[1], CV, "5 × 5-fold cross-validation")):
-            for i, a in enumerate(allocs):
-                if not all(s in by[a] for s in ss):
-                    continue
-                v = np.array([by[a][s]["metrics"]["accuracy"] for s in ss])
-                jit = np.random.RandomState(i).uniform(-0.18, 0.18, len(v))
-                ax.scatter(np.full(len(v), i) + jit, v, s=9, color=col[a], alpha=0.55, lw=0)
-                se = v.std(ddof=1) * (np.sqrt(1 / len(v) + 0.25) if "cross" in title else 1 / np.sqrt(len(v)))
-                ci = stats.t.ppf(0.975, len(v) - 1) * se
-                ax.errorbar(i, v.mean(), yerr=ci, fmt="o", color="black", ms=4, capsize=4, lw=1.2, zorder=5)
-            ax.set_xticks(range(len(allocs)))
-            ax.set_xticklabels([ALLOC_NAME[a].replace("Importance-", "Importance-\n") for a in allocs])
-            ax.set_title(title, fontsize=9)
-            ax.grid(axis="y", alpha=0.3)
-        axes[0].set_ylabel("Test accuracy (%)")
-        fig.tight_layout()
-        fig.savefig(os.path.join(FIG, "fig3_allocations.png"))
-        plt.close(fig)
+    fig_allocations(by, S20, CV, plt, col)
 
     # Figure 4: topologies (3-qubit and 2-qubit), IBIP vs sequential
     fig_topologies(S, plt, col)
