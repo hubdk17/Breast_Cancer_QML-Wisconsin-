@@ -559,8 +559,7 @@ def fig_external(S, plt, col):
     """Manuscript Figure 6: allocation strategies on the external datasets."""
     if S.get("table12"):
         fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.6), sharey=False)
-        for ax, ds, title in ((axes[0], "parkinsons", "Parkinson's (subject-grouped CV)"),
-                              (axes[1], "heart_disease", "Cleveland heart disease")):
+        for ax, ds, label in ((axes[0], "parkinsons", "(a)"), (axes[1], "heart_disease", "(b)")):
             d = S["table12"].get(ds, {})
             al = [a for a in ("sequential", "ibip", "random", "importance_blocked") if a in d]
             if not al:
@@ -574,7 +573,7 @@ def fig_external(S, plt, col):
             ax.set_xticks(range(len(al)))
             ax.set_xticklabels([ALLOC_NAME[a].replace("Importance-", "Importance-\n") for a in al])
             ax.set_ylim(50, 100)
-            ax.set_title(title, fontsize=9)
+            ax.text(-0.14, 1.04, label, transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
             ax.grid(axis="y", alpha=0.3)
         axes[0].set_ylabel("Test accuracy (%)")
         fig.tight_layout()

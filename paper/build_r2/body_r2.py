@@ -306,7 +306,7 @@ TAB([["Dataset", "Model / allocation", "Accuracy (%)", "Sens. / Spec. (%)", "ROC
      erow("", heart, 'random', "Random", 'ibip_vs_random'), erow("", heart, 'importance_blocked', "Importance-Blocked", 'ibip_vs_importance_blocked'),
      erow("", heart, 'SVM (RBF)', "SVM (RBF)"), erow("", heart, 'Logistic Regression', "Logistic regression")],
     [1200, 1700, 1350, 1300, 850, 2350, 1250], "Table 9. External datasets (three-qubit CNOT-Star unless stated; 5 × 5 cross-validation, subject-grouped for Parkinson's disease; mean ± SD over 25 folds). Differences use the corrected resampled t-test. The last column repeats the evaluation with the uncoupled Independent circuit.", left_cols=2)
-FIG("fig5_external.png", 4.4, "Figure 6. Allocation strategies on the external datasets (CNOT-Star, 5 × 5 cross-validation; error bars show corrected 95% confidence intervals; the vertical axis starts at 50%). Dashed lines mark RBF-SVM accuracy.")
+FIG("fig5_external.png", 4.4, "Figure 6. Allocation strategies on the external datasets: (a) Parkinson’s disease, with subject-grouped cross-validation; (b) Cleveland heart disease (CNOT-Star, 5 × 5 cross-validation; error bars show corrected 95% confidence intervals; the vertical axis starts at 50%). Dashed lines mark RBF-SVM accuracy.")
 
 # ------------------------------------------------------------------ discussion
 H1("4. Discussion")
