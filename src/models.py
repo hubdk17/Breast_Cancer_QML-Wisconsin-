@@ -27,7 +27,17 @@ def bce_loss(y_true, y_prob, eps=1e-7):
 
 class QuantumInspiredClassifier:
     def __init__(self, n_qubits=3, topology="cnot_star", feature_indices=None,
-                 lr=0.01, lam=0.5, optimizer="supergd", grad_mode="exact", eps_fd=1e-4, seed=42):
+                 lr=0.01, lam=0.5, optimizer="supergd", grad_mode="exact", eps_fd=1e-4, seed=42,
+                 legacy_r1=False):
+        """
+        legacy_r1=True reproduces the R1 training rule exactly: SuperGD with the
+        sigmoid-level shift estimator, applied in place parameter group by parameter
+        group (readout -> encoding -> variational -> projection) within each sample.
+        It is used only to regenerate the R1 tables (Tables 3-9). All R2 analyses use
+        the default: exact expectation-level parameter-shift gradients, all groups
+        computed first and then updated together.
+        """
+        self.legacy_r1 = bool(legacy_r1)
         self.n_qubits = n_qubits
         self.topology = topology.lower()
         self.feature_indices = feature_indices
@@ -450,6 +460,8 @@ class QuantumInspiredClassifier:
         """
         Online step with PSR and backprop using chosen optimizer (SuperGD, Adam, SGD).
         """
+        if self.legacy_r1:
+            return self._fit_sample_legacy_r1(x, y)
         grads = self.compute_gradients(x, y)
         p = grads["p"]
         
@@ -475,6 +487,42 @@ class QuantumInspiredClassifier:
             for q in range(self.n_qubits):
                 self.W[q] = supergd_update(self.W[q], grads["W"][q], self.lr, self.lam)
                 
+        return p
+
+    def _fit_sample_legacy_r1(self, x, y):
+        """R1 update rule, kept verbatim for reproducing the R1 result tables."""
+        phi = self.compute_phi(x)
+        z = self.circuit_forward(phi, self.enc, self.var)
+        p = sigmoid(np.dot(self.beta, z) + self.bias)
+        dL = p - y
+        self.beta = supergd_update(self.beta, dL * z, self.lr, self.lam)
+        self.bias = supergd_update(self.bias, dL, self.lr, self.lam)
+        n = self.n_qubits
+        for q in range(n):
+            plus, minus = self.enc.copy(), self.enc.copy()
+            plus[q] += np.pi / 2.0
+            minus[q] -= np.pi / 2.0
+            pp = sigmoid(np.dot(self.beta, self.circuit_forward(phi, plus, self.var)) + self.bias)
+            pm = sigmoid(np.dot(self.beta, self.circuit_forward(phi, minus, self.var)) + self.bias)
+            self.enc[q] = supergd_update(self.enc[q], dL * (pp - pm) / 2.0, self.lr, self.lam)
+        for q in range(n):
+            plus, minus = self.var.copy(), self.var.copy()
+            plus[q] += np.pi / 2.0
+            minus[q] -= np.pi / 2.0
+            pp = sigmoid(np.dot(self.beta, self.circuit_forward(phi, self.enc, plus)) + self.bias)
+            pm = sigmoid(np.dot(self.beta, self.circuit_forward(phi, self.enc, minus)) + self.bias)
+            self.var[q] = supergd_update(self.var[q], dL * (pp - pm) / 2.0, self.lr, self.lam)
+        for q in range(n):
+            idx = self.feature_indices[q]
+            u = np.dot(self.W[q], x[idx]) / np.sqrt(len(idx))
+            dphi_du = np.pi * (1.0 - np.tanh(u) ** 2)
+            du_dW = x[idx] / np.sqrt(len(idx))
+            phi_p, phi_m = phi.copy(), phi.copy()
+            phi_p[q] += np.pi / 2.0
+            phi_m[q] -= np.pi / 2.0
+            pp = sigmoid(np.dot(self.beta, self.circuit_forward(phi_p, self.enc, self.var)) + self.bias)
+            pm = sigmoid(np.dot(self.beta, self.circuit_forward(phi_m, self.enc, self.var)) + self.bias)
+            self.W[q] = supergd_update(self.W[q], dL * (pp - pm) / 2.0 * dphi_du * du_dW, self.lr, self.lam)
         return p
 
     def fit(self, X_train, y_train, epochs=50, fast_grad=True, X_val=None, y_val=None, verbose=False):

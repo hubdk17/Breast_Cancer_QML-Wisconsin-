@@ -46,7 +46,7 @@ STRATEGY_LABELS = {
 
 def ablation_worker(task):
     (strategy, seed, fold, run_type, X_tr, y_tr, X_te, y_te, alloc, epochs, lr, lam) = task
-    model = QuantumInspiredClassifier(
+    model = QuantumInspiredClassifier(legacy_r1=True, grad_mode="approx", 
         n_qubits=3,
         topology="cnot_star",
         feature_indices=alloc,
@@ -84,7 +84,7 @@ def run_4way_ablation_multiseed(max_workers=10):
     
     for seed in SEEDS:
         X_tr, X_te, y_tr, y_te, _ = get_train_test_data(X, y, test_size=0.2, random_state=seed)
-        ranked_idx, _, _, _ = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=seed, n_repeats=10)
+        ranked_idx = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=seed, n_repeats=10, use_oof=False)[0]
         
         for strat in STRATEGIES:
             alloc = get_feature_allocation(30, 3, method=strat, ranked_indices=ranked_idx, seed=seed)

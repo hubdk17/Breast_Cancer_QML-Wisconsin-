@@ -21,7 +21,7 @@ from sklearn.metrics import accuracy_score, roc_auc_score
 X, y, feature_names = load_wdbc_data()
 X_tr, X_te, y_tr, y_te, scaler = get_train_test_data(X, y, test_size=0.2, random_state=42)
 
-ranked, _, _, _ = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=42, n_repeats=10)
+ranked = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=42, n_repeats=10, use_oof=False)[0]
 q_alloc = get_feature_allocation(30, 2, 'ibip', ranked)
 q0_idx, q1_idx = q_alloc[0], q_alloc[1]
 

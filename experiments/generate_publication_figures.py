@@ -105,7 +105,7 @@ def plot_figure6_roc_curves():
         ax.plot(fpr, tpr, label=f"{name} (AUC = {roc_auc:.4f})", color=colors[name], linewidth=2)
         
     # 2. Quantum Models (CNOT-Star and SWAP)
-    ranked_idx, _, _, _ = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=42, n_repeats=10)
+    ranked_idx = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=42, n_repeats=10, use_oof=False)[0]
     
     # CNOT-Star
     alloc_3q = get_feature_allocation(30, 3, "ibip", ranked_idx)
@@ -144,7 +144,7 @@ def plot_figure7_confusion_matrices():
     y_test_binary = (y_te == 0).astype(int) # 1 = Malignant, 0 = Benign
     
     # 1. CNOT-Star
-    ranked_idx, _, _, _ = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=42, n_repeats=10)
+    ranked_idx = compute_xgboost_permutation_ranking(X_tr, y_tr, random_state=42, n_repeats=10, use_oof=False)[0]
     alloc_3q = get_feature_allocation(30, 3, "ibip", ranked_idx)
     m_star = QuantumInspiredClassifier(3, "cnot_star", alloc_3q, seed=42)
     m_star.fit(X_tr, y_tr, epochs=50, fast_grad=True)

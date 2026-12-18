@@ -12,8 +12,10 @@ uneven divisibility, e.g. 13 features across 3 qubits -> 5, 4, 4).
 """
 
 import numpy as np
-import numpy as np
-import xgboost as xgb
+try:
+    import xgboost as xgb
+except ImportError:  # XGBoost is needed only for the XGBoost rankers
+    xgb = None
 from scipy.stats import spearmanr
 from sklearn.inspection import permutation_importance
 from sklearn.ensemble import RandomForestClassifier
@@ -92,6 +94,128 @@ def compute_xgboost_permutation_ranking(X_train, y_train, random_state=42, n_rep
     ranked_indices = np.argsort(-perm.importances_mean, kind="mergesort")
     return ranked_indices, perm.importances_mean, perm.importances_std
 
+def compute_grouped_oof_permutation_ranking(X_train, y_train, n_splits=5, random_state=42, n_repeats=20,
+                                            corr_threshold=0.8):
+    """
+    Grouped (cluster-wise) out-of-fold permutation importance, for correlated features.
+
+    1. Features are clustered on the training partition by average-linkage hierarchical
+       clustering of the distance 1 - |Spearman rho|, cut at 1 - corr_threshold, so features
+       in a cluster have an average |rho| of at least corr_threshold with one another.
+    2. Inside each training partition, a Random Forest (100 trees, depth 5) is fitted on four
+       stratified inner folds; on the held-out inner fold each cluster is permuted jointly
+       (one row permutation applied to all of its columns, n_repeats times) and the drop in
+       accuracy is recorded. Every feature is also permuted on its own. Results are averaged
+       over the inner folds.
+    3. Clusters are ordered by grouped importance; features inside a cluster by their own
+       importance (stable sort, ties by column index).
+
+    Returns ranked_indices, per-feature scores (the grouped importance of the feature's
+    cluster) and the cluster label of every feature.
+    """
+    from scipy.cluster.hierarchy import fcluster, linkage
+    from scipy.spatial.distance import squareform
+    from scipy.stats import spearmanr
+
+    X_train = np.asarray(X_train, dtype=float)
+    y_train = np.asarray(y_train)
+    D = X_train.shape[1]
+    rho = np.abs(spearmanr(X_train).correlation)
+    dist = np.clip(1.0 - rho, 0.0, None)
+    np.fill_diagonal(dist, 0.0)
+    Z = linkage(squareform(dist, checks=False), method="average")
+    labels = fcluster(Z, t=1.0 - corr_threshold, criterion="distance")
+    clusters = [np.where(labels == c)[0] for c in np.unique(labels)]
+
+    skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=random_state)
+    rng = np.random.RandomState(random_state)
+    g_imp = np.zeros(len(clusters))
+    f_imp = np.zeros(D)
+    for tr, va in skf.split(X_train, y_train):
+        rf = RandomForestClassifier(n_estimators=100, max_depth=5, random_state=random_state, n_jobs=1)
+        rf.fit(X_train[tr], y_train[tr])
+        Xv, yv = X_train[va], y_train[va]
+        base = np.mean(rf.predict(Xv) == yv)
+        for ci, cols in enumerate(clusters):
+            drops = []
+            for _ in range(n_repeats):
+                Xp = Xv.copy()
+                Xp[:, cols] = Xv[rng.permutation(len(yv))][:, cols]
+                drops.append(base - np.mean(rf.predict(Xp) == yv))
+            g_imp[ci] += np.mean(drops) / n_splits
+        for j in range(D):
+            drops = []
+            for _ in range(n_repeats):
+                Xp = Xv.copy()
+                Xp[:, j] = Xv[rng.permutation(len(yv)), j]
+                drops.append(base - np.mean(rf.predict(Xp) == yv))
+            f_imp[j] += np.mean(drops) / n_splits
+    order_c = np.argsort(-g_imp, kind="mergesort")
+    ranked = []
+    for ci in order_c:
+        cols = clusters[ci]
+        ranked.extend(cols[np.argsort(-f_imp[cols], kind="mergesort")].tolist())
+    scores = np.zeros(D)
+    for ci, cols in enumerate(clusters):
+        scores[cols] = g_imp[ci]
+    return np.asarray(ranked, dtype=int), scores, labels
+
+
+def compute_conditional_oof_permutation_ranking(X_train, y_train, n_splits=5, random_state=42, n_repeats=20,
+                                                corr_threshold=0.8, n_strata=5):
+    """
+    Conditional out-of-fold permutation importance (in the spirit of Strobl et al., 2008).
+
+    Feature j is permuted only within strata of the features it is strongly correlated with,
+    so that the permuted values stay compatible with the correlated features and the
+    importance measures what j adds beyond them. The conditioning set of j is the rest of its
+    correlation cluster (same clustering as compute_grouped_oof_permutation_ranking). Strata are
+    formed on the held-out inner fold by k-means (n_strata clusters, fixed seed) on the
+    standardized conditioning features; features without correlated partners are permuted
+    unconditionally. Learner, inner folds and repeats as in the grouped measure.
+    Returns ranked_indices and per-feature conditional importances.
+    """
+    from scipy.cluster.hierarchy import fcluster, linkage
+    from scipy.spatial.distance import squareform
+    from scipy.stats import spearmanr
+    from sklearn.cluster import KMeans
+
+    X_train = np.asarray(X_train, dtype=float)
+    y_train = np.asarray(y_train)
+    D = X_train.shape[1]
+    rho = np.abs(spearmanr(X_train).correlation)
+    dist = np.clip(1.0 - rho, 0.0, None)
+    np.fill_diagonal(dist, 0.0)
+    labels = fcluster(linkage(squareform(dist, checks=False), method="average"),
+                      t=1.0 - corr_threshold, criterion="distance")
+    cond = [np.where((labels == labels[j]) & (np.arange(D) != j))[0] for j in range(D)]
+
+    skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=random_state)
+    rng = np.random.RandomState(random_state)
+    imp = np.zeros(D)
+    for tr, va in skf.split(X_train, y_train):
+        rf = RandomForestClassifier(n_estimators=100, max_depth=5, random_state=random_state, n_jobs=1)
+        rf.fit(X_train[tr], y_train[tr])
+        Xv, yv = X_train[va], y_train[va]
+        base = np.mean(rf.predict(Xv) == yv)
+        for j in range(D):
+            if len(cond[j]):
+                strata = KMeans(n_clusters=min(n_strata, len(yv)), n_init=10,
+                                random_state=random_state).fit_predict(Xv[:, cond[j]])
+            else:
+                strata = np.zeros(len(yv), dtype=int)
+            groups = [np.where(strata == g)[0] for g in np.unique(strata)]
+            drops = []
+            for _ in range(n_repeats):
+                Xp = Xv.copy()
+                for idx in groups:
+                    Xp[idx, j] = Xv[idx[rng.permutation(len(idx))], j]
+                drops.append(base - np.mean(rf.predict(Xp) == yv))
+            imp[j] += np.mean(drops) / n_splits
+    ranked = np.argsort(-imp, kind="mergesort")
+    return ranked, imp
+
+
 def compute_feature_ranking(X_train, y_train, method="xgboost", random_state=42, n_repeats=20):
     """
     Computes feature importance ranking using various statistical and ML criteria.
@@ -113,6 +237,13 @@ def compute_feature_ranking(X_train, y_train, method="xgboost", random_state=42,
         return ranked, scores
     elif method in ["xgboost_in_sample", "xgb_insample"]:
         ranked, scores, _ = compute_xgboost_permutation_ranking(X_train, y_train, random_state=random_state, n_repeats=n_repeats, use_oof=False)
+        return ranked, scores
+    elif method == "conditional_rf":
+        return compute_conditional_oof_permutation_ranking(X_train, y_train, random_state=random_state,
+                                                           n_repeats=n_repeats)
+    elif method == "grouped_rf":
+        ranked, scores, _ = compute_grouped_oof_permutation_ranking(X_train, y_train, random_state=random_state,
+                                                                     n_repeats=n_repeats)
         return ranked, scores
     elif method in ["random_forest", "rf"]:
         rf = RandomForestClassifier(n_estimators=100, max_depth=5, random_state=random_state, n_jobs=1)
