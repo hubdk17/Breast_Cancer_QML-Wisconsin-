@@ -20,7 +20,7 @@ STEPS = [
     "Stratified 80:20 hold-out splits (WDBC) and\n5 × 5-fold CV (subject-grouped for Parkinson's);\nscaling and imputation fitted on training data only",
     "Feature ranking: out-of-fold XGBoost\npermutation importance (training data)",
     "Feature allocation\nSequential | Random |\nImportance-blocked | IBIP",
-    r"Classical projection $\varphi_q = \pi\,\tanh(\mathbf{W}_q^{\top}\mathbf{x}_q/\sqrt{d_q})$;" + "\n" +
+    r"Classical projection $\varphi_q = \pi\,\tanh(W_q^{T}x_q/\sqrt{d_q})$;" + "\n" +
     r"encoding $R_y(\varphi_q)\,R_z(e_q)$",
     "Interaction topology\n(2-qubit gates / 3-qubit graphs)",
     r"Variational: $R_y(v_q)\,R_z(v_q)$",
